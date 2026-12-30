@@ -150,7 +150,20 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
  <button id="go">Resume</button><button id="menu">Lobby</button>
 </div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script>
+// CrazyGames: their SDK loads only on their own site, so this page makes no extra requests anywhere else.
+// Add ?cg=1 to the address to test it locally.
+const CG={on:/(^|\.)crazygames\./.test(location.hostname)||/[?&]cg=1/.test(location.search),sdk:null,playing:false,
+ call(f){try{const g=this.sdk&&this.sdk.game;g&&g[f]&&g[f]()}catch(e){}},
+ start(){if(!this.playing){this.playing=true;this.call('gameplayStart')}},
+ stop(){if(this.playing){this.playing=false;this.call('gameplayStop')}}};
+if(CG.on){const s=document.createElement('script');s.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
+ s.onload=()=>{const sdk=window.CrazyGames&&window.CrazyGames.SDK;if(!sdk)return;
+  Promise.resolve(sdk.init()).then(()=>{CG.sdk=sdk;CG.call('loadingStart');if(CG.ready)CG.call('loadingStop');if(CG.playing)CG.call('gameplayStart')}).catch(()=>{})};
+ document.head.appendChild(s)}
+</script>
 <script>
 const $=id=>document.getElementById(id);
 if(!window.THREE){$('loading').textContent='The 3D engine did not load. Check your connection and reload.';throw new Error('no three')}
@@ -1282,10 +1295,10 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dat
 $('randomize').onclick=()=>{look=randomLook();save('powderLook',look);applyLook(me,look);buildLocker()};
 
 function setScreen(on){$('screen').style.display=on?'flex':'none'}
-function startRun(){reset();state='play';$('lobby').hidden=true;$('hud').hidden=false;setScreen(false);cam.fov=60;pads()}
-function toLobby(){state='lobby';reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;$('lobby').hidden=false;$('hud').hidden=true;$('trick').textContent='';setScreen(false);pads();showTab(tab);clearKeys()}
+function startRun(){reset();state='play';$('lobby').hidden=true;$('hud').hidden=false;setScreen(false);cam.fov=60;pads();CG.start()}
+function toLobby(){CG.stop();state='lobby';reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;$('lobby').hidden=false;$('hud').hidden=true;$('trick').textContent='';setScreen(false);pads();showTab(tab);clearKeys()}
 function clearKeys(){for(const k in keys)keys[k]=false;if(S)S.charge=0;document.querySelectorAll('[data-k]').forEach(b=>b.classList.remove('on'))}
-function show(title,text,button){$('title').textContent=title;$('msg').textContent=text;$('go').textContent=button;setScreen(true);clearKeys();pads()}
+function show(title,text,button){CG.stop();$('title').textContent=title;$('msg').textContent=text;$('go').textContent=button;setScreen(true);clearKeys();pads()}
 function end(){
  state='over';const record=pick.mode!=='Free'&&S.score>best;
  if(record){best=S.score;try{localStorage.setItem(bestKey(),best)}catch(e){}}
@@ -1294,7 +1307,7 @@ function end(){
 }
 function pause(){if(state==='play'){state='paused';show('Paused',MAPS[pick.map].name+' · '+MODES[pick.mode].n,'Resume')}}
 $('playBtn').onclick=startRun;
-$('go').onclick=()=>{if(state==='over')reset();state='play';setScreen(false);$('go').blur();pads()};
+$('go').onclick=()=>{if(state==='over')reset();state='play';setScreen(false);$('go').blur();pads();CG.start()};
 $('menu').onclick=toLobby;
 $('pause').onclick=pause;
 document.addEventListener('visibilitychange',()=>document.hidden&&pause());
@@ -1327,6 +1340,8 @@ function start(data){
  if(data.pick)Object.assign(pick,data.pick);
  applySettings();reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;showTab('play');
  $('loading').hidden=true;$('lobby').hidden=false;
+ CG.ready=true;CG.call('loadingStop');
+ if(CG.on||/[?&]quick=1/.test(location.search))startRun();
  let last=performance.now();
  requestAnimationFrame(function loop(now){
   const dt=clamp((now-last)/1000,0,.04);last=now;
