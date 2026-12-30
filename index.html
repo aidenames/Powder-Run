@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Powder Run">
 <meta name="theme-color" content="#0b1626">
-<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, levels with unlockable gear, daily challenges, a Daily Run, ghost races against your best run, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 90 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
+<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, levels with unlockable gear, daily challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 90 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1626;font-family:system-ui,-apple-system,sans-serif;color:#14324a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}
@@ -88,6 +88,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #card #xpl{font:800 13px/1.4 system-ui;color:#ffd23f;margin-top:-4px}
 #card #xpl:empty{display:none}
 
+#joinRow{display:flex;gap:6px;margin-top:6px}
+#joinCode{flex:1;min-width:0;border:2px solid #ffffff24;background:#ffffff0d;color:#fff;border-radius:10px;padding:8px 10px;font:900 15px system-ui;letter-spacing:.2em;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+#joinBtn,#hostBtn,#leaveBtn{border:2px solid #ffffff14;background:#ffffff14;color:#fff;border-radius:10px;padding:8px 14px;font:800 12px system-ui}
+#leaveBtn{margin-top:6px}
+#netStatus b{color:#ffd23f;font-size:18px;letter-spacing:.2em}
+
 /* in-run HUD */
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;font-weight:800;pointer-events:none;color:#fff;text-shadow:0 1px 5px #000a}
 .pill{background:#06102070;border:1px solid #ffffff22;border-radius:14px;padding:6px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -134,6 +140,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
    <h2>Ride</h2><div class="seg" id="sportSeg"></div>
    <h2>Game mode</h2><div class="cards" id="modeCards"></div>
    <h2>Mountain</h2><div class="cards" id="mapCards"></div>
+   <div id="friendWrap" hidden><h2>Friend race</h2><p id="netStatus" class="help"></p>
+    <div class="seg" id="netHost"><button id="hostBtn">Host a race</button></div>
+    <div id="joinRow"><input id="joinCode" maxlength="5" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinBtn">Join</button></div>
+    <button id="leaveBtn" hidden>Leave race</button></div>
    <div id="diffWrap"><h2>Rival skill</h2><div class="seg" id="levelSeg"></div></div>
    <h2>Controls</h2>
    <p class="help"><b>Snow:</b> ◀ ▶ carve · ▲ tuck · ▼ stop · hold JUMP and let go at the lip<br><b>Butters:</b> hold GRAB for a nose butter, GRAB + ▼ for a tail butter, ◀ ▶ to spin it<br><b>Air:</b> ◀ ▶ spin · ▲ front flip · ▼ backflip · GRAB, plus ▲ ▼ ◀ ▶ as you grab for different grabs<br><b>Switch:</b> land a 180 or a half-turn butter to ride backwards<br><b>Keys:</b> arrows or WASD, Space, G, P to pause<br><b>Rails and boxes:</b> ride up the ramp onto them, ◀ ▶ to slide sideways</p>
@@ -228,7 +238,7 @@ const LEVELS={
  Medium:{cap:2,go:.6,bail:.25,tricks:[[180,0,1],[360,0,0],[360,0,1],[0,1,0],[540,0,0]]},
  Pro:{cap:3,go:.8,bail:.1,tricks:[[720,0,1],[360,1,1],[540,0,1],[0,1,1],[360,0,1]]}
 };
-const MODES={Solo:{n:'Score Run',d:'90 seconds to chain the best tricks'},Daily:{n:'Daily Run',d:'Same mountain for everyone today'},Ghost:{n:'Ghost Race',d:'Race a replay of your best run'},'1v1':{n:'1v1 Duel',d:'Beat a computer rival in 90 seconds'},Free:{n:'Freeride',d:'No clock. Cruise and practice'}};
+const MODES={Solo:{n:'Score Run',d:'90 seconds to chain the best tricks'},Daily:{n:'Daily Run',d:'Same mountain for everyone today'},Ghost:{n:'Ghost Race',d:'Race a replay of your best run'},Friend:{n:'Friend Race',d:'Race a friend online with a code'},'1v1':{n:'1v1 Duel',d:'Beat a computer rival in 90 seconds'},Free:{n:'Freeride',d:'No clock. Cruise and practice'}};
 const PAL=['#e5484d','#ff7a2f','#ffd23f','#7ad13f','#21b47a','#17b3c4','#3e8ef7','#2445a8','#7a5cff','#d14fc7','#f4f4f2','#c9d1da','#8a94a0','#4a525e','#2a2f38','#111318','#6b4a2f','#c8a27a'];
 const LENSES=[{n:'Gold',c:0xffae1a},{n:'Ice blue',c:0x4fc3ff},{n:'Rose',c:0xff5c8a},{n:'Emerald',c:0x2fd27a},{n:'Chrome',c:0xdfe4ec},{n:'Smoke',c:0x30353d}];
 const SKINS=['#f5d7bd','#e8b48f','#c98d64','#9a6644','#68412a'];
@@ -286,7 +296,7 @@ const TASKS=[
 const TASK_XP=250;
 function today(){const d=dayStr();if(pro.day!==d){pro.day=d;pro.done=[];saveP()}const r=mkRng(daySeed()),pool=TASKS.slice(),out=[];while(out.length<3)out.push(pool.splice(r()*pool.length|0,1)[0]);return out}
 const dailyMap=()=>{const k=Object.keys(MAPS);return k[mkRng(daySeed()+99)()*k.length|0]};
-const curMap=()=>pick.mode==='Daily'?dailyMap():pick.map;
+const curMap=()=>pick.mode==='Daily'?dailyMap():pick.mode==='Friend'&&NET.map?NET.map:pick.map;
 
 // renderer: filmic tone mapping and real-world colour
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -809,7 +819,7 @@ function track(S){
 }
 
 const keys={};let state='lobby',S,B,best=0,runSeed=1;
-const bestKey=()=>pick.mode==='Daily'?'powder3d-daily-'+dayStr():'powder3d-'+pick.map+(pick.mode==='1v1'?'-duel':'');
+const bestKey=()=>pick.mode==='Friend'?'powder3d-friend':pick.mode==='Daily'?'powder3d-daily-'+dayStr():'powder3d-'+pick.map+(pick.mode==='1v1'?'-duel':'');
 function loadBest(){try{best=+localStorage.getItem(bestKey())||0}catch(e){best=0}}
 function rampOn(x,z){for(const r of ramps){const d=r.z-z;if(d>=0&&d<=r.L&&Math.abs(x-r.x)<(r.A&&d>=r.A?r.RW:r.W/2))return{r,d}}return null}
 function alt(x,z){const a=rampOn(x,z);return a?prof(a.r,a.d):0}
@@ -858,14 +868,15 @@ let time=90,msg='',msgT=0;
 const say=(m,t)=>{msg=m;msgT=t||2};
 function reset(){
  ghost=pick.mode==='Ghost'?loadGhost(ghostKey()):null;
- runSeed=pick.mode==='Daily'?daySeed():ghost?ghost.seed:(Math.random()*1e9|0)+1;
+ runSeed=pick.mode==='Daily'?daySeed():pick.mode==='Friend'?NET.seed:ghost?ghost.seed:(Math.random()*1e9|0)+1;
  world();time=90;msg='';msgT=0;rec=[];recNext=0;
- const duel=pick.mode==='1v1',gh=!!ghost;
+ const duel=pick.mode==='1v1',gh=!!ghost,fr=pick.mode==='Friend';
  S=skier(CX(0)+(duel||gh?-2:0),0);B=skier(CX(-3)+3,-3);S.head=S.th=TH(0);B.head=TH(-3);camYaw=S.head;B.plan=null;S.t=0;
- them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=duel||gh;
- S.board=B.board=pick.sport==='board';setSport(me,pick.sport);setSport(them,gh?ghost.sport:pick.sport);
+ them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=duel||gh||fr;
+ S.board=B.board=pick.sport==='board';setSport(me,pick.sport);setSport(them,gh?ghost.sport:fr?(NET.rsport||pick.sport):pick.sport);
  setGhostLook(gh);
  if(duel)applyLook(them,randomLook());
+ if(fr){NET.buf=[];NET.rfinal=null;NET.rscore=0;applyLook(them,Object.assign({},LOOK0,NET.rlook||{}));RS=skier(CX(0)+2,0);RS.board=NET.rsport==='board';S.x=CX(0)+(NET.host?-2:2);RS.x=CX(0)+(NET.host?2:-2)}
  if(gh){applyLook(them,ghost.look);GS=skier(ghost.d[0][0],ghost.d[0][1]);GS.board=ghost.sport==='board';ghostTick(0)}
 }
 // ---------- ghost race: your best run replayed beside you; no server needed ----------
@@ -877,12 +888,53 @@ function saveGhost(){if(rec.length<20)return;const k=ghostKey();
  try{if(pick.mode==='Daily'&&pro.dg&&pro.dg!==k)localStorage.removeItem(pro.dg);localStorage.setItem(k,JSON.stringify({seed:runSeed,sport:pick.sport,look,score:S.score,d:rec}))}catch(e){}
  if(pick.mode==='Daily'){pro.dg=k;saveP()}}
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
-function recTick(){if(pick.mode==='Free'||pick.mode==='1v1')return;while(S.t>=recNext){recNext+=.1;
+function recTick(){if(pick.mode==='Free'||pick.mode==='1v1'||pick.mode==='Friend')return;while(S.t>=recNext){recNext+=.1;
  rec.push([r2(S.x),r2(S.z),r2(S.h),r3(S.head),S.base,Math.round(S.spin),Math.round(S.flip),r3(S.lean),r3(S.skid),S.air?1:0,S.crash>0?r2(S.crash):0,r2(S.bAng),S.bSide==='tail'?1:0,keys.grab&&S.air?1:0,Math.max(0,GT.indexOf(S.gType)),r2(S.speed),S.score,r2(S.crouch),S.sd||0,S.fd||0])}}
 function ghostTick(t){const d=ghost.d,k=Math.min(t*10,d.length-1),i=Math.floor(k),j=Math.min(i+1,d.length-1),f=k-i,a=d[i],b=d[j],l=n=>a[n]+(b[n]-a[n])*f,n=f<.5?a:b;
  Object.assign(GS,{x:l(0),z:l(1),h:l(2),head:l(3),base:n[4],spin:Math.abs(b[5]-a[5])>200?n[5]:l(5),flip:Math.abs(b[6]-a[6])>200?n[6]:l(6),lean:l(7),skid:l(8),air:!!n[9],crash:n[10],bAng:l(11),bSide:n[12]?'tail':'nose',grabOn:!!n[13],gType:GT[n[14]],speed:l(15),score:a[16],crouch:l(17),sd:n[18],fd:n[19],th:TH(l(1))});
  GS.done=k>=d.length-1}
 function setGhostLook(on){Object.values(them.Mt).forEach(m=>{m.transparent=on;m.opacity=on?.45:1;m.depthWrite=!on;m.needsUpdate=true});them.root.traverse(o=>{if(o.isMesh)o.castShadow=!on})}
+
+// ---------- friend race: two players linked straight to each other with PeerJS (no accounts) ----------
+const NET={peer:null,conn:null,host:false,code:'',status:'Host a race and share the code, or type your friend\'s code to join.',seed:1,map:null,rlook:null,rsport:null,buf:[],sendT:0,rfinal:null,rscore:0,
+ on(){return!!(this.conn&&this.conn.open)},
+ set(t){this.status=t;if(state==='lobby'&&pick.mode==='Friend')buildPlay()},
+ load(cb){if(window.Peer)return cb();const add=(src,next)=>{const e=document.createElement('script');e.src=src;e.onload=cb;e.onerror=next;document.head.appendChild(e)};
+  add('peerjs.min.js',()=>add('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',()=>NET.set('The multiplayer code could not load. Check your connection.')))},
+ newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.random()*a.length|0];return c},
+ id:c=>'powderrun-v1-'+c,
+ err(e){const t=e&&e.type;NET.set(t==='peer-unavailable'?'No race found with that code. Check it and try again.':t==='network'||t==='server-error'||t==='socket-error'?'Could not reach the multiplayer service. Try again in a moment.':t==='browser-incompatible'?'This browser can\'t do online races.':'Something went wrong connecting. Try again.')},
+ hostRace(){this.leave(true);this.host=true;this.set('Starting…');this.load(()=>{const c=this.code=this.newCode();const p=this.peer=new Peer(this.id(c));
+  p.on('open',()=>this.set('Your code: <b>'+c+'</b><br>Send it to your friend. Waiting for them to join…'));
+  p.on('connection',k=>{if(this.conn){k.close();return}this.wire(k)});
+  p.on('error',e=>{if(e.type==='unavailable-id')return this.hostRace();this.err(e)})})},
+ join(c){c=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)return this.set('Codes are 5 letters and numbers.');this.leave(true);this.host=false;this.set('Joining '+c+'…');
+  this.load(()=>{const p=this.peer=new Peer();p.on('open',()=>this.wire(p.connect(this.id(c),{reliable:true})));p.on('error',e=>this.err(e))})},
+ wire(k){this.conn=k;
+  k.on('open',()=>{this.send({t:'hi',look,sport:pick.sport});this.set(this.host?'Your friend joined! Pick a mountain, then press PLAY.':'Connected! Waiting for your friend to start the race.')});
+  k.on('data',m=>this.data(m));
+  k.on('close',()=>{this.conn=null;this.set('Your friend left. Host or join a new race.');if(state==='play'&&pick.mode==='Friend')say('Your friend left the race',3)});
+  k.on('error',()=>{})},
+ send(m){try{if(this.on())this.conn.send(m)}catch(e){}},
+ data(m){if(!m||typeof m!=='object')return;
+  if(m.t==='hi'){this.rlook=m.look&&typeof m.look==='object'?m.look:null;this.rsport=m.sport==='board'?'board':'ski'}
+  else if(m.t==='start'&&!this.host){if(state==='play'){this.pend=m;return}this.seed=m.seed>>>0||1;this.map=MAPS[m.map]?m.map:'alpine';pick.mode='Friend';startRun()}
+  else if(m.t==='s'&&Array.isArray(m.d)&&m.d.length>=20){this.buf.push({t:performance.now(),d:m.d.slice(0,20).map(v=>isFinite(+v)?+v:0)});if(this.buf.length>40)this.buf.shift();this.rscore=+m.d[16]||0}
+  else if(m.t==='end'){this.rfinal=+m.score||0;if(state==='over'&&pick.mode==='Friend')friendResult()}},
+ leave(quiet){try{this.conn&&this.conn.close()}catch(e){}try{this.peer&&this.peer.destroy()}catch(e){}this.conn=this.peer=null;this.code='';if(!quiet)this.set('Host a race and share the code, or type your friend\'s code to join.')}
+};
+function sampleOf(s){return[r2(s.x),r2(s.z),r2(s.h),r3(s.head),s.base,Math.round(s.spin),Math.round(s.flip),r3(s.lean),r3(s.skid),s.air?1:0,s.crash>0?r2(s.crash):0,r2(s.bAng),s.bSide==='tail'?1:0,keys.grab&&s.air?1:0,Math.max(0,GT.indexOf(s.gType)),r2(s.speed),s.score,r2(s.crouch),s.sd||0,s.fd||0]}
+function applySample(G,a,b,f){const l=n=>a[n]+(b[n]-a[n])*f,n=f<.5?a:b;
+ Object.assign(G,{x:l(0),z:l(1),h:l(2),head:l(3),base:n[4],spin:Math.abs(b[5]-a[5])>200?n[5]:l(5),flip:Math.abs(b[6]-a[6])>200?n[6]:l(6),lean:l(7),skid:l(8),air:!!n[9],crash:n[10],bAng:l(11),bSide:n[12]?'tail':'nose',grabOn:!!n[13],gType:GT[n[14]],speed:l(15),score:a[16],crouch:l(17),sd:n[18],fd:n[19],th:TH(l(1))})}
+// show the friend a little in the past so their movement stays smooth between messages
+function friendTick(){const b=NET.buf;if(!b.length)return;const t=performance.now()-150;let i=b.length-1;while(i>0&&b[i-1].t>t)i--;
+ const A=b[Math.max(0,i-1)],B2=b[i],f=B2.t>A.t?clamp((t-A.t)/(B2.t-A.t),0,1):1;applySample(RS,A.d,B2.d,f)}
+function friendResult(){const me2=S.score,them2=NET.rfinal!=null?NET.rfinal:null;
+ if(NET.pend){const m=NET.pend;NET.pend=null;setTimeout(()=>{if(state==='over')NET.data(m)},1500)}
+ if(them2==null){$('title').textContent='Run complete';$('msg').textContent='You '+me2+' · Waiting for your friend to finish…';return}
+ $('title').textContent=me2>them2?'You win!':me2<them2?'Your friend wins':'Tie!';$('msg').textContent='You '+me2+' · Friend '+them2;
+ $('go').textContent=NET.host?'Race again':'Waiting for rematch';}
+let RS=null;
 
 // ---------- the first minute: a guided run that teaches each move ----------
 let tut=null;
@@ -1061,6 +1113,7 @@ function update(dt){
  ski(S,{lr:(held('right')?1:0)-(held('left')?1:0),ud:(held('down')?1:0)-(held('up')?1:0),grab:!!keys.grab,tuck:!!keys.up,brake:!!keys.down,rawLR:(keys.right?1:0)-(keys.left?1:0),rawUD:(keys.down?1:0)-(keys.up?1:0)},dt);
  track(S);recTick();
  if(ghost)ghostTick(S.t);
+ if(pick.mode==='Friend'){if((NET.sendT-=dt)<=0){NET.sendT=.08;NET.send({t:'s',d:sampleOf(S)})}friendTick()}
  if(tut){const k=TUT[tut.i].k;tut.t+=dt*((k==='steer'&&(keys.left||keys.right))||(k==='tuck'&&keys.up&&!S.air)?1:0);
   if((k==='steer'||k==='tuck')&&tut.t>.8)tutStep(k);if(k==='air'&&S.air)tutStep('air')}
  if(pick.mode==='1v1'){
@@ -1370,6 +1423,7 @@ function draw(dt){
  pose(me,S,keys.grab,dt);
  if(pick.mode==='1v1')pose(them,B,B.plan&&B.plan.grab&&B.va>-4,dt);
  else if(ghost)pose(them,GS,GS.grabOn,dt);
+ else if(pick.mode==='Friend'&&RS){them.root.visible=them.blob.visible=NET.buf.length>0;if(NET.buf.length)pose(them,RS,RS.grabOn,dt)}
  const y=H(S.x,S.z),portrait=cam.aspect<1,f=CAMF[settings.cam];
  // the camera swings round behind you as the run curves
  camYaw=ease(camYaw,S.air?camYaw:S.head*.7+(S.th||0)*.3,2.2,dt);camY=ease(camY,3.4+S.h*.7,5,dt);
@@ -1382,7 +1436,7 @@ function draw(dt){
  const fill=Math.round(Math.min(S.charge/.6,1)*100);
  jumpBtn.style.background=fill?'linear-gradient(to top,#ffbb0a '+fill+'%,#06102055 '+fill+'%)':'';
  $('score').textContent=S.score;
- $('rival').textContent=pick.mode==='1v1'?'Rival '+B.score:ghost?'Ghost '+GS.score:pick.mode==='Free'?'':(pick.mode==='Daily'?'Today ':'Best ')+best;
+ $('rival').textContent=pick.mode==='1v1'?'Rival '+B.score:ghost?'Ghost '+GS.score:pick.mode==='Friend'?(NET.on()?'Friend '+NET.rscore:'Friend left'):pick.mode==='Free'?'':(pick.mode==='Daily'?'Today ':'Best ')+best;
  $('tip').hidden=!(tut&&state==='play');
  $('time').textContent=pick.mode==='Free'?'Freeride':Math.ceil(time)+'s';
  $('speed').textContent=(settings.units==='mph'?Math.round(S.speed*1.86)+' mph':Math.round(S.speed*3)+' km/h')+(S.base===180?' · Switch':'');
@@ -1400,6 +1454,7 @@ function buildPlay(){
   const lk=lockLv('map',k),b=btn('<div class="thumb" style="background:linear-gradient('+c(m.top)+','+c(m.hor)+' 70%,'+c(m.snow)+' 71%)"></div>'+m.name+'<small>'+(lk?'Unlocks at level '+lk:m.sub)+'</small>',pick.map===k,()=>{if(lk)return toast('Reach level '+lk+' to ride '+m.name);if(pick.map===k)return;pick.map=k;savePick();reset();buildPlay()});if(lk)b.classList.add('locked');return b}));
  $('levelSeg').replaceChildren(...Object.keys(LEVELS).map(k=>btn(k,pick.level===k,()=>{pick.level=k;savePick();buildPlay()})));
  $('diffWrap').hidden=pick.mode!=='1v1';
+ $('friendWrap').hidden=pick.mode!=='Friend';$('netStatus').innerHTML=NET.status;$('leaveBtn').hidden=!NET.peer;$('netHost').hidden=$('joinRow').hidden=!!NET.peer;
  $('modeName').textContent=MODES[pick.mode].n+(pick.mode==='1v1'?' · '+pick.level:'');
  $('mapName').textContent=MAPS[pick.map].name;
  $('bestTag').textContent=pick.mode==='Free'?'No clock':(pick.mode==='Daily'?'Today ':'Best ')+best;
@@ -1450,7 +1505,7 @@ $('randomize').onclick=()=>{look=randomLook();save('powderLook',look);applyLook(
 
 function setScreen(on){$('screen').style.display=on?'flex':'none'}
 function startRun(){reset();state='play';$('lobby').hidden=true;$('hud').hidden=false;setScreen(false);cam.fov=60;pads();CG.start();
- tut=pro.tut?null:{i:0,t:0};tutShow();
+ tut=pro.tut||pick.mode==='Friend'?null:{i:0,t:0};tutShow();
  if(pick.mode==='Ghost'&&!ghost)say('No ghost yet. Finish a Score Run here to make one',3.5);
  if(pick.mode==='Daily')say('Daily Run: '+MAPS[curMap()].name,2.5)}
 function toLobby(){CG.stop();tut=null;$('tip').hidden=true;state='lobby';reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;$('lobby').hidden=false;$('hud').hidden=true;$('trick').textContent='';setScreen(false);pads();showTab(tab);clearKeys()}
@@ -1458,7 +1513,8 @@ function clearKeys(){for(const k in keys)keys[k]=false;if(S)S.charge=0;document.
 function show(title,text,button){CG.stop();$('title').textContent=title;$('msg').textContent=text;$('go').textContent=button;setScreen(true);clearKeys();pads()}
 function end(){
  state='over';const record=pick.mode!=='Free'&&S.score>best;
- if(record){best=S.score;try{localStorage.setItem(bestKey(),best)}catch(e){}if(pick.mode!=='1v1')saveGhost()}
+ if(record){best=S.score;try{localStorage.setItem(bestKey(),best)}catch(e){}if(pick.mode!=='1v1'&&pick.mode!=='Friend')saveGhost()}
+ if(pick.mode==='Friend')NET.send({t:'end',score:S.score});
  today();levelUps=[];const lv0=lvlOf(pro.xp);
  for(const t of today())if(t.end&&!pro.done.includes(t.id)&&t.end(S.score))finishTask(t);
  const d=dayStr();let bonus=0;
@@ -1467,14 +1523,18 @@ function end(){
  const lv=lvlOf(pro.xp);
  $('xpl').textContent='+'+runXP+' XP'+(bonus?' (incl. '+bonus+' daily bonus, '+pro.streak+' day streak)':'')+(lv>lv0?' · Level '+lv+'!'+(unlockNames(lv0,lv).length?' Unlocked: '+unlockNames(lv0,lv).join(', '):''):'');
  if(pick.mode==='1v1')show(S.score>B.score?'You win!':S.score<B.score?'Rival wins':'Tie!','You '+S.score+' · Rival '+B.score,'Rematch');
+ else if(pick.mode==='Friend'){show('Run complete','',NET.host?'Race again':'Waiting for rematch');friendResult()}
  else if(ghost)show(S.score>ghost.score?'You beat your ghost!':'Your ghost wins','You '+S.score+' · Ghost '+ghost.score,'Race again');
  else show(record?'New best!':'Run complete','Score '+S.score+' · '+(pick.mode==='Daily'?"Today's best ":'Best ')+best,'Ski again');
 }
 function pause(){if(state==='play'){state='paused';$('xpl').textContent='';show('Paused',MAPS[curMap()].name+' · '+MODES[pick.mode].n,'Resume')}}
-$('playBtn').onclick=startRun;
+$('playBtn').onclick=()=>{if(pick.mode!=='Friend')return startRun();if(!NET.on())return toast('Host or join a race with a friend first');if(!NET.host)return toast('Your friend starts the race');NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});startRun()};
+$('hostBtn').onclick=()=>NET.hostRace();$('joinBtn').onclick=()=>NET.join($('joinCode').value);$('leaveBtn').onclick=()=>NET.leave();
+$('joinCode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')NET.join($('joinCode').value)});
 $('tipSkip').onclick=()=>{tutEnd();$('tip').hidden=true};
 $('howTo').onclick=()=>{pro.tut=false;saveP();startRun()};
-$('go').onclick=()=>{if(state==='over'){reset();if(ghost)them.root.visible=true}state='play';setScreen(false);$('go').blur();pads();CG.start()};
+$('go').onclick=()=>{if(state==='over'&&pick.mode==='Friend'){if(!NET.host)return;if(!NET.on())return toLobby();NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});return startRun()}
+ if(state==='over'){reset();if(ghost)them.root.visible=true}state='play';setScreen(false);$('go').blur();pads();CG.start()};
 $('menu').onclick=toLobby;
 $('pause').onclick=pause;
 document.addEventListener('visibilitychange',()=>document.hidden&&pause());
