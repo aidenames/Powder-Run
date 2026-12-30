@@ -903,7 +903,7 @@ const NET={peer:null,conn:null,host:false,code:'',status:'Host a race and share 
   add('peerjs.min.js',()=>add('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',()=>NET.set('The multiplayer code could not load. Check your connection.')))},
  newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.random()*a.length|0];return c},
  id:c=>'powderrun-v1-'+c,
- err(e){const t=e&&e.type;NET.set(t==='peer-unavailable'?'No race found with that code. Check the code, and ask your friend to go back to Powder Run so their code is active again.':t==='network'||t==='server-error'||t==='socket-error'?'Could not reach the multiplayer service. Try again in a moment.':t==='browser-incompatible'?'This browser can\'t do online races.':'Something went wrong connecting. Try again.')},
+ err(e){const t=e&&e.type;NET.set(t==='peer-unavailable'?'No race found with that code. Check the code, and ask your friend to go back to Powder Run so their code is active again.':t==='network'||t==='server-error'||t==='socket-error'?'Could not reach the multiplayer service. Try again in a moment.':t==='browser-incompatible'?'This browser can\'t do online races.':'Something went wrong connecting ('+(t||'unknown')+'). Try again.')},
  hostRace(){this.leave(true);this.host=true;this.set('Starting…');this.load(()=>{const c=this.code=this.newCode();const p=this.peer=new Peer(this.id(c));
   p.on('open',()=>this.set('Your code: <b>'+c+'</b><br>Send it to your friend. Waiting for them to join…'));
   p.on('connection',k=>{if(this.conn){k.close();return}this.wire(k)});
@@ -912,14 +912,15 @@ const NET={peer:null,conn:null,host:false,code:'',status:'Host a race and share 
   p.on('disconnected',()=>setTimeout(()=>this.revive(),300))})},
  revive(){const p=this.peer;if(p&&!p.destroyed&&p.disconnected){try{p.reconnect()}catch(e){}}},
  join(c){c=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)return this.set('Codes are 5 letters and numbers.');this.leave(true);this.host=false;this.set('Joining '+c+'…');
-  this.load(()=>{const p=this.peer=new Peer();p.on('open',()=>{this.wire(p.connect(this.id(c),{reliable:true}));
-   clearTimeout(this.jt);this.jt=setTimeout(()=>{if(this.peer===p&&!this.on()){this.leave(true);this.set('Could not connect to '+c+'. Ask your friend to keep Powder Run open on the race screen, then try again.')}},15000)});
+  this.load(()=>{const p=this.peer=new Peer();this.set('Joining '+c+'… (step 1 of 3: reaching the code service)');p.on('open',()=>{this.set('Joining '+c+'… (step 2 of 3: finding your friend\'s race)');this.wire(p.connect(this.id(c),{reliable:true}));
+   clearTimeout(this.jt);this.jt=setTimeout(()=>{if(this.peer===p&&!this.on()){const st=this.ice||'none';this.leave(true);this.set('Could not connect to '+c+' (code: '+st+'). '+(st==='failed'||st==='disconnected'?'The two phones found each other but your networks blocked the link. Try both phones on the same Wi-Fi, or both on mobile data.':st==='none'?'Your friend\'s race never answered. Check the code and try again.':'Try again, or try another network.'))}},20000)});
    p.on('error',e=>{clearTimeout(this.jt);this.err(e)})})},
- wire(k){this.conn=k;
+ wire(k){this.conn=k;this.ice='none';
+  k.on('iceStateChanged',st=>{this.ice=st;if(!this.on()&&!this.host&&(st==='checking'||st==='connected'))this.set('Joining… (step 3 of 3: linking the two phones)')});
   k.on('open',()=>{clearTimeout(this.jt);this.send({t:'hi',look,sport:pick.sport});this.set(this.host?'Your friend joined! Pick a mountain, then press PLAY.':'Connected! Waiting for your friend to start the race.')});
   k.on('data',m=>this.data(m));
   k.on('close',()=>{this.conn=null;this.set('Your friend left. Host or join a new race.');if(state==='play'&&pick.mode==='Friend')say('Your friend left the race',3)});
-  k.on('error',()=>{})},
+  k.on('error',e=>{if(!this.on())this.set('Could not link the phones ('+((e&&e.type)||'error')+'). Try again, or try another network.')})},
  send(m){try{if(this.on())this.conn.send(m)}catch(e){}},
  data(m){if(!m||typeof m!=='object')return;
   if(m.t==='hi'){this.rlook=m.look&&typeof m.look==='object'?m.look:null;this.rsport=m.sport==='board'?'board':'ski'}
