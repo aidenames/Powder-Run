@@ -79,7 +79,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #daily p{margin:2px 2px 4px;font:700 11px system-ui;color:#7fdcff}
 .swatches button.locked,.cards button.locked,.swatches.wide button.locked{opacity:.32;position:relative}
 .swatches button.locked::after{content:attr(data-lv);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 11px system-ui;color:#fff;text-shadow:0 1px 3px #000}
-#howTo{margin-top:6px;border:0;border-radius:10px;background:#ffffff1a;color:#fff;font:800 12px system-ui;padding:8px 12px}
+#howTo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:0 0 8px;border:2px solid #ffd23f;border-radius:12px;background:#ffd23f1f;color:#fff;padding:9px 12px;text-align:left}
+#howTo b{font:italic 900 15px system-ui;color:#ffd23f}#howTo small{font:700 11px system-ui;color:#ffffffc0}
 #tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 66px);z-index:2;background:#0a1626e8;border:1px solid #ffd23f88;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font:800 14px/1.3 system-ui;width:max-content;max-width:90vw;box-shadow:0 8px 20px #0006}
 #tip small{display:block;color:#ffd23f;font:900 11px system-ui;letter-spacing:.12em}
 #tipSkip{border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:800 12px system-ui;padding:8px 10px;flex:none}
@@ -164,6 +165,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
  <div id="dragHint">Drag to turn your skier</div>
  <section id="panel">
   <div data-pane="play">
+   <button id="howTo"><b>▶ Tutorial</b><small>Learn every move in about a minute</small></button>
    <div id="daily"></div>
    <h2>Game mode</h2><div class="cards" id="modeCards"></div>
    <h2>Mountain</h2><div class="cards" id="mapCards"></div>
@@ -172,9 +174,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
     <div id="joinRow"><input id="joinCode" maxlength="5" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinBtn">Join</button></div>
     <button id="leaveBtn" hidden>Leave race</button></div>
    <div id="diffWrap"><h2>Rival skill</h2><div class="seg" id="levelSeg"></div></div>
-   <h2>Controls</h2>
-   <p class="help"><b>Snow:</b> ◀ ▶ carve · ▲ tuck · ▼ stop · hold JUMP and let go at the lip<br><b>Butters:</b> hold GRAB for a nose butter, GRAB + ▼ for a tail butter, ◀ ▶ to spin it<br><b>Air:</b> ◀ ▶ spin · ▲ front flip · ▼ backflip · GRAB, plus ▲ ▼ ◀ ▶ as you grab for different grabs<br><b>Switch:</b> land a 180 or a half-turn butter to ride backwards<br><b>Keys:</b> arrows or WASD, Space to jump, G to grab, P to pause<br><b>Rails and boxes:</b> ride up the ramp onto them, ◀ ▶ to slide sideways</p>
-   <button id="howTo">Tutorial</button>
   </div>
   <div data-pane="locker" hidden>
    <div class="seg" id="sportSeg" style="margin-bottom:10px"></div>
@@ -185,7 +184,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   <div data-pane="shop" hidden><div id="shopHead"></div><div id="shopGrid"></div></div>
   <div data-pane="pass" hidden><div id="passHead"></div><div id="passList"></div></div>
   <div data-pane="challenges" hidden><div id="chList"></div></div>
-  <div data-pane="settings" hidden><div id="setRows"></div></div>
+  <div data-pane="settings" hidden><div id="setRows"></div>
+   <h2>Controls</h2>
+   <p class="help"><b>Snow:</b> ◀ ▶ carve · ▲ tuck · ▼ stop · hold JUMP and let go at the lip<br><b>Butters:</b> hold GRAB for a nose butter, GRAB + ▼ for a tail butter, ◀ ▶ to spin it<br><b>Air:</b> ◀ ▶ spin · ▲ front flip · ▼ backflip · GRAB, plus ▲ ▼ ◀ ▶ as you grab for different grabs<br><b>Switch:</b> land a 180 or a half-turn butter to ride backwards<br><b>Keys:</b> arrows or WASD, Space to jump, G to grab, P to pause<br><b>Rails and boxes:</b> ride up the ramp onto them, ◀ ▶ to slide sideways</p>
+  </div>
  </section>
  <footer id="playbar">
   <div id="modeLine"><small id="modeName">Score Run</small><b id="mapName">Alpine Park</b></div>
@@ -264,10 +266,12 @@ const MAPS={
   feats:[['drop',1.5],['kicker',1.2],['drop',1.2],['rollers',1.3],['kicker',1.6],['drop',1.9],['kicker',1]],
   grade:[1.04,1.02,1.12,0x4b6aa6,0xffeedd]}
 };
+// rival skill: the biggest spin it tries, how often it flips and grabs, how often it falls, its combo cap,
+// a small points edge, whether it butters between jumps and hits rails, and how hard it pushes for speed
 const LEVELS={
- Easy:{cap:1,go:.5,bail:.35,tricks:[[180,0,0],[180,0,0],[360,0,0],[0,0,1]]},
- Medium:{cap:2,go:.6,bail:.25,tricks:[[180,0,1],[360,0,0],[360,0,1],[0,1,0],[540,0,0]]},
- Pro:{cap:3,go:.8,bail:.1,tricks:[[720,0,1],[360,1,1],[540,0,1],[0,1,1],[360,0,1]]}
+ Easy:{maxSpin:360,flip:.1,grab:.6,bail:.15,cap:2,mult:1,butter:0,rails:0,push:.4},
+ Medium:{maxSpin:720,flip:.3,grab:.8,bail:.07,cap:3,mult:1,butter:.06,rails:1,push:.7},
+ Pro:{maxSpin:1080,flip:.5,grab:.95,bail:.03,cap:4,mult:1,butter:.1,rails:1,push:1}
 };
 const RUN_T=45;
 const MODES={Solo:{n:'Score Run',d:'45 seconds to chain the best tricks'},Daily:{n:'Daily Run',d:'Same mountain for everyone today'},Ghost:{n:'Ghost Race',d:'Race a replay of your best run'},Friend:{n:'Friend Race',d:'Race a friend online with a code'},'1v1':{n:'1v1 Duel',d:'Beat a computer rival in 45 seconds'},Free:{n:'Freeride',d:'No clock. Cruise and practice'}};
@@ -310,7 +314,8 @@ let M=MAPS[pick.map];
 let pro=load('powderProfile',{xp:0,tut:false,streak:0,last:'',dg:'',coins:0,own:[],claimed:1,st:null,cd:[],cw:[],ca:[]});
 const saveP=()=>save('powderProfile',pro);
 ['own','cd','cw','ca'].forEach(k=>{if(!Array.isArray(pro[k]))pro[k]=[]});if(!(pro.coins>=0))pro.coins=0;if(!(pro.claimed>=1))pro.claimed=1;
-const xpFor=n=>400*(n-1)*n,lvlOf=xp=>{let n=1;while(n<60&&xp>=xpFor(n+1))n++;return n};
+// each level takes longer than the last: about 2 runs for level 2, a few days of play for level 10, weeks for level 30
+const xpFor=n=>Math.round(150*Math.pow(Math.max(0,n-1),2.2)),lvlOf=xp=>{let n=1;while(n<60&&xp>=xpFor(n+1))n++;return n};
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const dayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const daySeed=()=>(+dayStr().replace(/-/g,'')*2654435761)>>>0;
@@ -329,9 +334,9 @@ const PASS=[null,null,
  {color:'#ff2e88'},{lens:7},{coins:1000},{design:'Galaxy'},{color:'#9fe3ff'},{finish:'Chrome'},{coins:1300},{design:'Aurora'},{color:'#d4a017'},{lens:8},{coins:1700},{design:'Gold Leaf'}];
 const PASS_MAX=PASS.length-1;
 // shop: coin prices (earned in game only)
-const SHOP=[['color','#ff7a2f',150],['color','#c9d1da',150],['color','#8a94a0',150],['color','#6b4a2f',150],['color','#c8a27a',150],['color','#2445a8',200],['color','#7a5cff',200],['color','#d14fc7',250],
- ['color','#8b1a1a',300],['color','#0b1a3a',300],['color','#b39ddb',300],['color','#4b5a2a',250],['design','Camo',400],['design','Chevron',400],['design','Hearts',500],['design','Pixel',600],['design','Waves',500],
- ['lens',3,300],['lens',4,350],['lens',5,250],['finish','Pearl',600]];
+const SHOP=[['color','#ff7a2f',300],['color','#c9d1da',300],['color','#8a94a0',300],['color','#6b4a2f',300],['color','#c8a27a',300],['color','#2445a8',400],['color','#7a5cff',400],['color','#d14fc7',500],
+ ['color','#8b1a1a',600],['color','#0b1a3a',600],['color','#b39ddb',600],['color','#4b5a2a',500],['design','Camo',800],['design','Chevron',800],['design','Hearts',1000],['design','Pixel',1200],['design','Waves',1000],
+ ['lens',3,600],['lens',4,700],['lens',5,500],['finish','Pearl',1200]];
 SHOP.forEach(([k,v,p])=>item(k,v,'',{price:p}));
 PASS.forEach((r,lv)=>{if(!r)return;for(const k of['color','lens','design','finish'])if(r[k]!==undefined)item(k,r[k],'',{lvl:lv})});
 const COLOR_NAMES={'#e5484d':'Red','#ff7a2f':'Orange','#ffd23f':'Yellow','#7ad13f':'Lime','#21b47a':'Green','#17b3c4':'Teal','#3e8ef7':'Blue','#2445a8':'Navy','#7a5cff':'Violet','#d14fc7':'Magenta','#f4f4f2':'White','#c9d1da':'Silver','#8a94a0':'Slate','#4a525e':'Graphite','#2a2f38':'Charcoal','#111318':'Black','#6b4a2f':'Brown','#c8a27a':'Tan',
@@ -341,7 +346,7 @@ ITEMS.forEach(it=>it.n=itemName(it));
 const findItem=(k,v)=>ITEMS.find(it=>it.k===k&&it.v===v);
 const owns=(k,v)=>{const it=findItem(k,v);if(!it)return true;if(it.free)return true;if(it.lvl&&lvlOf(pro.xp)>=it.lvl)return true;return pro.own.includes(k+':'+v)};
 const lockText=(k,v)=>{const it=findItem(k,v);return!it||owns(k,v)?'':it.lvl?'Lv '+it.lvl:it.price+' coins'};
-const lockLv=(kind,v)=>kind==='map'?(v==='summit'&&lvlOf(pro.xp)<3?3:0):0;
+const lockLv=(kind,v)=>kind==='map'?(v==='summit'&&lvlOf(pro.xp)<3&&!pro.own.includes('map:summit')?3:0):0;
 const rewardName=r=>!r?'':r.coins?fmt(r.coins)+' coins':r.map?r.n:itemName({k:Object.keys(r)[0],v:r[Object.keys(r)[0]]});
 // pass rewards are given as soon as you reach the level
 function claimPass(){const L=Math.min(lvlOf(pro.xp),PASS_MAX),got=[];while(pro.claimed<L){pro.claimed++;const r=PASS[pro.claimed];if(!r)continue;if(r.coins)pro.coins+=r.coins;got.push(rewardName(r))}return got}
@@ -365,9 +370,11 @@ const ALLTIME=[];
  ['best','Score {g} in one run',[3000,6000,10000]],['cork','Land {g} corks',[5,50,250]],['s720','Land {g} tricks of 720 or more',[5,50,250]],['wins','Win {g} races',[1,10,50]],['butterT','Butter for {g} seconds',[30,300,1500]]]
  .forEach(([s,t,gs])=>gs.forEach((g,i)=>ALLTIME.push({id:'a_'+s+'_'+i,t:t.replace('{g}',fmt(g)),s,g,tier:i})));
 // players from before the shop keep what their level had already unlocked, and get the pass rewards for levels they've passed
-if(!pro.migr){pro.migr=1;const L=lvlOf(pro.xp),old={color:{'#ff7a2f':2,'#c9d1da':3,'#2445a8':4,'#8a94a0':4,'#7a5cff':5,'#d14fc7':6,'#6b4a2f':7,'#c8a27a':8},lens:{5:3,3:4,4:6},design:{Chevron:3,Camo:5}};
+if(pro.migr===1){pro.migr=2;let L=1;while(L<60&&pro.xp>=400*L*(L+1))L++;
+ PASS.forEach((r,lv)=>{if(!r||lv>L)return;if(r.map)pro.own.push('map:'+r.map);for(const k of['color','lens','design','finish'])if(r[k]!==undefined)pro.own.push(k+':'+r[k])});saveP()}
+if(!pro.migr){pro.migr=2;const L=lvlOf(pro.xp),old={color:{'#ff7a2f':2,'#c9d1da':3,'#2445a8':4,'#8a94a0':4,'#7a5cff':5,'#d14fc7':6,'#6b4a2f':7,'#c8a27a':8},lens:{5:3,3:4,4:6},design:{Chevron:3,Camo:5}};
  for(const k in old)for(const v in old[k])if(L>=old[k][v])pro.own.push(k+':'+(k==='lens'?+v:v));claimPass();saveP()}
-const RW={d:{xp:150,coins:40},w:{xp:500,coins:150}},rwAll=c=>({xp:200*(c.tier+1),coins:50*(c.tier+1)*(c.tier+1)});
+const RW={d:{xp:100,coins:25},w:{xp:300,coins:80}},rwAll=c=>({xp:150*(c.tier+1),coins:30*(c.tier+1)*(c.tier+1)});
 const dailyList=()=>{stats();const r=mkRng(daySeed()),p=DAILY.slice(),o=[];while(o.length<3)o.push(p.splice(r()*p.length|0,1)[0]);return o};
 const weeklyList=()=>{stats();const r=mkRng((+weekStr().replace(/-/g,'')*40503)>>>0),p=WEEKLY.slice(),o=[];while(o.length<4)o.push(p.splice(r()*p.length|0,1)[0]);return o};
 // all-time shows the next unfinished tier of each kind
@@ -1165,7 +1172,7 @@ function trickName(spin,flips,flipDir,grab,gType){
 }
 function points(spin,flips,grab,gType){return Math.round((spin/180*100+flips*350+(grab>.25?(100+Math.min(grab,1.5)*200)*(GRAB_PTS[gType]||1):0))*(flips&&spin?1.5:1))}
 function award(s,name,pts,info){
- s.combo++;const mult=Math.min(s.combo,s===S?5:LEVELS[pick.level].cap);pts*=mult;s.score+=pts;
+ s.combo++;const mult=Math.min(s.combo,s===S?5:LEVELS[pick.level].cap);pts*=mult;if(s===B)pts=Math.round(pts*LEVELS[pick.level].mult);s.score+=pts;
  if(s===S){SFX.trick(s.combo);say(name+' +'+pts+(mult>1?' (x'+mult+')':''),2.3);trickEvent(Object.assign({combo:s.combo,sw:name.startsWith('Switch')},info||{}))}
 }
 // rails and boxes: score grows with the time you hold the slide
@@ -1275,21 +1282,32 @@ function ski(s,c,dt){
 }
 
 // computer rival: steers for kickers and picks a trick for each jump
-function rivalInput(){
+function rivalInput(dt){
  const lv=LEVELS[pick.level],c={lr:0,ud:0,grab:false,tuck:false,brake:false};
  if(!B.air){
   B.plan=null;
-  let goal=B.x,near=1e9;
-  goal=CX(B.z-8)+2;for(const r of ramps){if(r.lip==null)continue;const d=B.z-(r.z-r.lip);if(d>0&&d<near){near=d;goal=r.x+1.3}}
+  let goal=CX(B.z-8)+2,near=1e9;
+  for(const r of ramps){const isRail=!!r.A;if(r.lip==null&&!(isRail&&lv.rails))continue;const d=B.z-(isRail?r.z:r.z-r.lip);if(d>0&&d<near){near=d;goal=r.x+(isRail?0:1.3)}}
   for(const k of rocks){const d=B.z-k.position.z;if(k.visible&&d>0&&d<14&&Math.abs(k.position.x-B.x)<2)goal=k.position.x+(k.position.x>0?-4:4)}
-  c.lr=clamp((goal-B.x)/2.5,-1,1);
-  if(S.z<B.z-4)c.tuck=true;
+  c.lr=B.grind?0:clamp((goal-B.x)/2.5,-1,1);
+  if(B.grind)c.lr=Math.random()<.02?(Math.random()<.5?-1:1):0;
+  // between jumps, better rivals butter for extra points
+  B.bt=(B.bt||0)-dt;
+  if(lv.butter&&near>28&&!B.grind&&B.bt<=-1.5&&Math.random()<dt*lv.butter)B.bt=1.3,B.bdir=Math.random()<.5?-1:1,B.btail=Math.random()<.4;
+  if(B.bt>0){c.grab=true;c.ud=B.btail?1:0;c.lr=B.bt<1.05?B.bdir:0}
+  if(S.z<B.z-4||Math.random()<lv.push*.6)c.tuck=!B.bt||B.bt<=0;
  }else{
-  if(!B.plan){const t=Math.random()<lv.go?lv.tricks[Math.floor(Math.random()*lv.tricks.length)]:[0,0,0];B.plan={spin:t[0],flip:t[1]*360,grab:!!t[2],dir:Math.random()<.5?-1:1,bail:t.some(Boolean)&&Math.random()<lv.bail,gType:grabFor(B.board,[0,-1,1][Math.random()*3|0],Math.random()<.4?1:0)}}
+  if(!B.plan){
+   // pick the biggest trick that fits the time it will spend in the air
+   const T2=(B.va+Math.sqrt(Math.max(0,B.va*B.va+30*Math.max(B.h,0))))/15,fitSpin=Math.max(0,Math.floor((T2-.35)*430/180))*180;
+   let spin=Math.min(lv.maxSpin,fitSpin);if(spin>=360&&Math.random()<.35)spin-=180;
+   let flip=0;if(T2>1.05&&Math.random()<lv.flip)flip=T2>2.1&&lv.maxSpin>=1440&&Math.random()<.5?720:360;
+   if(flip&&spin>720)spin=720;if(flip===720)spin=Math.min(spin,360);
+   B.plan={spin,flip,grab:Math.random()<lv.grab,dir:Math.random()<.5?-1:1,bail:(spin||flip)&&Math.random()<lv.bail,gType:grabFor(B.board,[0,-1,1][Math.random()*3|0],Math.random()<.5?1:0)}}
   const p=B.plan;
   if(Math.abs(B.spin)<p.spin-60)c.lr=p.dir;
   if(Math.abs(B.flip)<p.flip-60)c.ud=1;
-  c.grab=p.grab&&B.va>-4;c.gType=p.gType;
+  c.grab=p.grab&&B.va>-5;c.gType=p.gType;
   if(p.bail&&B.va<0){c.lr=p.dir;c.ud=1}
  }
  return c;
@@ -1309,7 +1327,7 @@ function update(dt){
  if(tut){const k=TUT[tut.i].k;tut.t+=dt*((k==='steer'&&(keys.left||keys.right))||(k==='tuck'&&keys.up&&!S.air)?1:0);
   if((k==='steer'||k==='tuck')&&tut.t>.8)tutStep(k);if(k==='air'&&S.air)tutStep('air')}
  if(pick.mode==='1v1'){
-  ski(B,rivalInput(),dt);
+  ski(B,rivalInput(dt),dt);
   // keep the rival in the same stretch of mountain
   const gap=S.z-B.z;
   if(!B.air&&gap>10)B.speed=Math.min(B.speed,S.speed-2);
@@ -1749,8 +1767,8 @@ function end(){
  if((pick.mode==='1v1'&&S.score>B.score)||(pick.mode==='Friend'&&NET.rfinal!=null&&S.score>NET.rfinal))stat('wins',1);
  checkChallenges();
  const d=dayStr();let bonus=0;
- if(pro.last!==d){const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');pro.streak=pro.last===ys?pro.streak+1:1;pro.last=d;bonus=100+Math.min(pro.streak-1,6)*25}
- const runXP=Math.round(S.score/10)+bonus;pro.coins+=Math.round(S.score/(pick.mode==='Free'?80:40));gainXP(runXP);saveP();
+ if(pro.last!==d){const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');pro.streak=pro.last===ys?pro.streak+1:1;pro.last=d;bonus=60+Math.min(pro.streak-1,6)*15}
+ const runXP=Math.round(S.score/(pick.mode==='Free'?50:25))+bonus;pro.coins+=Math.round(S.score/(pick.mode==='Free'?240:120));gainXP(runXP);saveP();
  const lv=lvlOf(pro.xp);
  $('xpl').textContent='+'+fmt(runXP)+' XP · +'+fmt(pro.coins-c0)+' coins'+(bonus?' (daily bonus included, '+pro.streak+' day streak)':'')+(lv>lv0?' · Level '+lv+'!'+(levelUps.length>1?' Unlocked: '+levelUps.filter(x=>!x.startsWith('Level ')).join(', '):''):'');
  if(pick.mode==='1v1')show(S.score>B.score?'You win!':S.score<B.score?'Rival wins':'Tie!','You '+S.score+' · Rival '+B.score,'Rematch');
