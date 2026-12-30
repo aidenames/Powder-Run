@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Powder Run">
 <meta name="theme-color" content="#0b1626">
-<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, levels with unlockable gear, daily challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code and a shared lobby, light background music and sound effects, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 90 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
+<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, levels with unlockable gear, daily challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code and a shared lobby, light background music and sound effects, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 45 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1626;font-family:system-ui,-apple-system,sans-serif;color:#14324a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}
@@ -164,7 +164,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 <div id="hud" hidden>
  <div class="pill"><div id="score">0</div><div id="rival"></div></div>
- <div id="mid" class="pill"><span id="time">90s</span><small id="speed"></small></div>
+ <div id="mid" class="pill"><span id="time">45s</span><small id="speed"></small></div>
  <div id="side"><button id="pause" aria-label="Pause">II</button></div>
 </div>
 <div id="trick"></div>
@@ -238,7 +238,8 @@ const LEVELS={
  Medium:{cap:2,go:.6,bail:.25,tricks:[[180,0,1],[360,0,0],[360,0,1],[0,1,0],[540,0,0]]},
  Pro:{cap:3,go:.8,bail:.1,tricks:[[720,0,1],[360,1,1],[540,0,1],[0,1,1],[360,0,1]]}
 };
-const MODES={Solo:{n:'Score Run',d:'90 seconds to chain the best tricks'},Daily:{n:'Daily Run',d:'Same mountain for everyone today'},Ghost:{n:'Ghost Race',d:'Race a replay of your best run'},Friend:{n:'Friend Race',d:'Race a friend online with a code'},'1v1':{n:'1v1 Duel',d:'Beat a computer rival in 90 seconds'},Free:{n:'Freeride',d:'No clock. Cruise and practice'}};
+const RUN_T=45;
+const MODES={Solo:{n:'Score Run',d:'45 seconds to chain the best tricks'},Daily:{n:'Daily Run',d:'Same mountain for everyone today'},Ghost:{n:'Ghost Race',d:'Race a replay of your best run'},Friend:{n:'Friend Race',d:'Race a friend online with a code'},'1v1':{n:'1v1 Duel',d:'Beat a computer rival in 45 seconds'},Free:{n:'Freeride',d:'No clock. Cruise and practice'}};
 const PAL=['#e5484d','#ff7a2f','#ffd23f','#7ad13f','#21b47a','#17b3c4','#3e8ef7','#2445a8','#7a5cff','#d14fc7','#f4f4f2','#c9d1da','#8a94a0','#4a525e','#2a2f38','#111318','#6b4a2f','#c8a27a'];
 const LENSES=[{n:'Gold',c:0xffae1a},{n:'Ice blue',c:0x4fc3ff},{n:'Rose',c:0xff5c8a},{n:'Emerald',c:0x2fd27a},{n:'Chrome',c:0xdfe4ec},{n:'Smoke',c:0x30353d}];
 const SKINS=['#f5d7bd','#e8b48f','#c98d64','#9a6644','#68412a'];
@@ -293,8 +294,8 @@ const TASKS=[
  {id:'combo',t:'Build a x4 combo',f:e=>e.combo>=4},
  {id:'switch',t:'Land a switch trick',f:e=>e.sw},
  {id:'cork',t:'Land a cork',f:e=>e.flips>0&&e.spin>0},
- {id:'s5k',t:'Score 5,000 in one run',end:sc=>sc>=5000},
- {id:'s9k',t:'Score 9,000 in one run',end:sc=>sc>=9000}];
+ {id:'s5k',t:'Score 3,000 in one run',end:sc=>sc>=3000},
+ {id:'s9k',t:'Score 5,000 in one run',end:sc=>sc>=5000}];
 const TASK_XP=250;
 function today(){const d=dayStr();if(pro.day!==d){pro.day=d;pro.done=[];saveP()}const r=mkRng(daySeed()),pool=TASKS.slice(),out=[];while(out.length<3)out.push(pool.splice(r()*pool.length|0,1)[0]);return out}
 const dailyMap=()=>{const k=Object.keys(MAPS);return k[mkRng(daySeed()+99)()*k.length|0]};
@@ -821,7 +822,7 @@ function track(S){
 }
 
 const keys={};let state='lobby',S,B,best=0,runSeed=1;
-const bestKey=()=>pick.mode==='Friend'?'powder3d-friend':pick.mode==='Daily'?'powder3d-daily-'+dayStr():'powder3d-'+pick.map+(pick.mode==='1v1'?'-duel':'');
+const bestKey=()=>pick.mode==='Friend'?'powder45-friend':pick.mode==='Daily'?'powder45-daily-'+dayStr():'powder45-'+pick.map+(pick.mode==='1v1'?'-duel':'');
 function loadBest(){try{best=+localStorage.getItem(bestKey())||0}catch(e){best=0}}
 function rampOn(x,z){for(const r of ramps){const d=r.z-z;if(d>=0&&d<=r.L&&Math.abs(x-r.x)<(r.A&&d>=r.A?r.RW:r.W/2))return{r,d}}return null}
 function alt(x,z){const a=rampOn(x,z);return a?prof(a.r,a.d):0}
@@ -866,12 +867,12 @@ function world(){
  flakes.visible=settings.snow==='On';FL.uSize.value=M.night?.12:.09;
  SNOW_U.uSun.value.copy(sunDir);PT.uCol.value.copy(lin(M.snow));
 }
-let time=90,msg='',msgT=0;
+let time=RUN_T,msg='',msgT=0;
 const say=(m,t)=>{msg=m;msgT=t||2};
 function reset(){
  ghost=pick.mode==='Ghost'?loadGhost(ghostKey()):null;
  runSeed=pick.mode==='Daily'?daySeed():pick.mode==='Friend'?NET.seed:ghost?ghost.seed:(Math.random()*1e9|0)+1;
- world();time=90;msg='';msgT=0;rec=[];recNext=0;
+ world();time=RUN_T;msg='';msgT=0;rec=[];recNext=0;
  const duel=pick.mode==='1v1',gh=!!ghost,fr=pick.mode==='Friend';
  S=skier(CX(0)+(duel||gh?-2:0),0);B=skier(CX(-3)+3,-3);S.head=S.th=TH(0);B.head=TH(-3);camYaw=S.head;B.plan=null;S.t=0;
  them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=duel||gh||fr;
@@ -884,7 +885,7 @@ function reset(){
 // ---------- ghost race: your best run replayed beside you; no server needed ----------
 let ghost=null,GS=null,rec=[],recNext=0;
 const GT=Object.keys(GRAB_PTS);
-const ghostKey=()=>pick.mode==='Daily'?'powderGhost-daily-'+dayStr():'powderGhost-'+pick.map;
+const ghostKey=()=>pick.mode==='Daily'?'powderGhost45-daily-'+dayStr():'powderGhost45-'+pick.map;
 function loadGhost(k){try{const g=JSON.parse(localStorage.getItem(k)||'null');return g&&g.d&&g.d.length>2?g:null}catch(e){return null}}
 function saveGhost(){if(rec.length<20)return;const k=ghostKey();
  try{if(pick.mode==='Daily'&&pro.dg&&pro.dg!==k)localStorage.removeItem(pro.dg);localStorage.setItem(k,JSON.stringify({seed:runSeed,sport:pick.sport,look,score:S.score,d:rec}))}catch(e){}
