@@ -895,45 +895,53 @@ function ghostTick(t){const d=ghost.d,k=Math.min(t*10,d.length-1),i=Math.floor(k
  GS.done=k>=d.length-1}
 function setGhostLook(on){Object.values(them.Mt).forEach(m=>{m.transparent=on;m.opacity=on?.45:1;m.depthWrite=!on;m.needsUpdate=true});them.root.traverse(o=>{if(o.isMesh)o.castShadow=!on})}
 
-// ---------- friend race: two players linked straight to each other with PeerJS (no accounts) ----------
-const NET={peer:null,conn:null,host:false,code:'',status:'Host a race and share the code, or type your friend\'s code to join.',seed:1,map:null,rlook:null,rsport:null,buf:[],sendT:0,rfinal:null,rscore:0,
- on(){return!!(this.conn&&this.conn.open)},
+// ---------- friend race: messages pass through a Supabase Realtime channel named after the race code ----------
+// the publishable key is meant to live in web pages; it only allows what the project's settings allow
+const SUPA={url:'',key:''};
+const NET={client:null,ch:null,host:false,code:'',me:'',mate:null,linked:false,status:'Host a race and share the code, or type your friend\'s code to join.',seed:1,map:null,rlook:null,rsport:null,buf:[],sendT:0,rfinal:null,rscore:0,pend:null,jt:0,
+ on(){return this.linked&&!!this.ch},
+ ready(){return!!(SUPA.url&&SUPA.key)},
  set(t){this.status=t;if(state==='lobby'&&pick.mode==='Friend')buildPlay()},
- load(cb){if(window.Peer)return cb();const add=(src,next)=>{const e=document.createElement('script');e.src=src;e.onload=cb;e.onerror=next;document.head.appendChild(e)};
-  add('peerjs.min.js',()=>add('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',()=>NET.set('The multiplayer code could not load. Check your connection.')))},
+ load(cb){if(window.supabase&&window.supabase.createClient)return cb();const add=(src,next)=>{const e=document.createElement('script');e.src=src;e.onload=cb;e.onerror=next;document.head.appendChild(e)};
+  add('supabase.min.js',()=>add('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js',()=>NET.set('The multiplayer code could not load. Check your connection.')))},
  newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.random()*a.length|0];return c},
- id:c=>'powderrun-v1-'+c,
- err(e){const t=e&&e.type;NET.set(t==='peer-unavailable'?'No race found with that code. Check the code, and ask your friend to go back to Powder Run so their code is active again.':t==='network'||t==='server-error'||t==='socket-error'?'Could not reach the multiplayer service. Try again in a moment.':t==='browser-incompatible'?'This browser can\'t do online races.':'Something went wrong connecting ('+(t||'unknown')+'). Try again.')},
- hostRace(){this.leave(true);this.host=true;this.set('Starting…');this.load(()=>{const c=this.code=this.newCode();const p=this.peer=new Peer(this.id(c));
-  p.on('open',()=>this.set('Your code: <b>'+c+'</b><br>Send it to your friend. Waiting for them to join…'));
-  p.on('connection',k=>{if(this.conn){k.close();return}this.wire(k)});
-  p.on('error',e=>{if(e.type==='unavailable-id')return this.hostRace();if((e.type==='network'||e.type==='socket-closed'||e.type==='disconnected')&&!p.destroyed){setTimeout(()=>this.revive(),800);return}this.err(e)});
-  // phones drop the link to the code service when you switch apps to send the code; reconnect with the same code
-  p.on('disconnected',()=>setTimeout(()=>this.revive(),300))})},
- revive(){const p=this.peer;if(p&&!p.destroyed&&p.disconnected){try{p.reconnect()}catch(e){}}},
- join(c){c=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)return this.set('Codes are 5 letters and numbers.');this.leave(true);this.host=false;this.set('Joining '+c+'…');
-  this.load(()=>{const p=this.peer=new Peer();this.set('Joining '+c+'… (step 1 of 3: reaching the code service)');p.on('open',()=>{this.set('Joining '+c+'… (step 2 of 3: finding your friend\'s race)');this.wire(p.connect(this.id(c),{reliable:true}));
-   clearTimeout(this.jt);this.jt=setTimeout(()=>{if(this.peer===p&&!this.on()){const st=this.ice||'none';this.leave(true);this.set('Could not connect to '+c+' (code: '+st+'). '+(st==='failed'||st==='disconnected'?'The two phones found each other but your networks blocked the link. Try both phones on the same Wi-Fi, or both on mobile data.':st==='none'?'Your friend\'s race never answered. Check the code and try again.':'Try again, or try another network.'))}},20000)});
-   p.on('error',e=>{clearTimeout(this.jt);this.err(e)})})},
- wire(k){this.conn=k;this.ice='none';
-  k.on('iceStateChanged',st=>{this.ice=st;if(!this.on()&&!this.host&&(st==='checking'||st==='connected'))this.set('Joining… (step 3 of 3: linking the two phones)')});
-  k.on('open',()=>{clearTimeout(this.jt);this.send({t:'hi',look,sport:pick.sport});this.set(this.host?'Your friend joined! Pick a mountain, then press PLAY.':'Connected! Waiting for your friend to start the race.')});
-  k.on('data',m=>this.data(m));
-  k.on('close',()=>{this.conn=null;this.set('Your friend left. Host or join a new race.');if(state==='play'&&pick.mode==='Friend')say('Your friend left the race',3)});
-  k.on('error',e=>{if(!this.on())this.set('Could not link the phones ('+((e&&e.type)||'error')+'). Try again, or try another network.')})},
- send(m){try{if(this.on())this.conn.send(m)}catch(e){}},
+ open(code,cb){if(!this.ready())return this.set('Friend races aren\'t switched on yet.');
+  this.load(()=>{try{this.client=this.client||window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:15}}})}catch(e){return this.set('Could not start the multiplayer service.')}
+   this.me=(this.host?'h':'g')+Math.random().toString(36).slice(2,8);
+   const ch=this.ch=this.client.channel('powderrun-'+code,{config:{broadcast:{self:false},presence:{key:this.me}}});
+   ch.on('broadcast',{event:'m'},({payload})=>this.recv(payload));
+   ch.on('presence',{event:'leave'},({key})=>{if(key===this.mate)this.gone()});
+   ch.subscribe(st=>{if(st==='SUBSCRIBED'){ch.track({host:this.host});cb()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){if(this.ch===ch)this.set('Could not reach the multiplayer service. Check your connection and try again.')}})})},
+ hostRace(){this.leave(true);this.host=true;const c=this.code=this.newCode();this.set('Starting…');
+  this.open(c,()=>this.set('Your code: <b>'+c+'</b><br>Send it to your friend. Waiting for them to join…'))},
+ join(c){c=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)return this.set('Codes are 5 letters and numbers.');this.leave(true);this.host=false;this.code=c;this.set('Joining '+c+'…');
+  this.open(c,()=>{this.raw({t:'knock'});clearTimeout(this.jt);this.jt=setTimeout(()=>{if(!this.linked&&this.code===c){this.leave(true);this.set('No race found with code '+c+'. Check the code, and make sure your friend\'s game is open on the race screen.')}},6000)})},
+ raw(m){try{this.ch&&this.ch.send({type:'broadcast',event:'m',payload:Object.assign({from:this.me,to:this.mate},m)})}catch(e){}},
+ send(m){if(this.on())this.raw(m)},
+ recv(p){if(!p||typeof p!=='object'||typeof p.from!=='string')return;
+  if(this.host&&p.t==='knock'){if(this.linked&&p.from!==this.mate){this.ch.send({type:'broadcast',event:'m',payload:{from:this.me,to:p.from,t:'full'}});return}
+   this.mate=p.from;this.linked=true;this.raw({t:'welcome'});this.raw({t:'hi',look,sport:pick.sport});this.set('Your friend joined! Pick a mountain, then press PLAY.');return}
+  if(p.to&&p.to!==this.me)return;
+  if(!this.host&&p.t==='full'){clearTimeout(this.jt);this.leave(true);return this.set('That race already has two players.')}
+  if(!this.host&&p.t==='welcome'&&!this.linked){clearTimeout(this.jt);this.mate=p.from;this.linked=true;this.raw({t:'hi',look,sport:pick.sport});this.set('Connected! Waiting for your friend to start the race.');return}
+  if(this.linked&&p.from===this.mate)this.data(p)},
+ gone(){this.linked=false;this.mate=null;this.set(this.host?'Your friend left. Waiting for someone to join with code <b>'+this.code+'</b>…':'Your friend left. Join a new race.');if(state==='play'&&pick.mode==='Friend')say('Your friend left the race',3)},
  data(m){if(!m||typeof m!=='object')return;
   if(m.t==='hi'){this.rlook=m.look&&typeof m.look==='object'?m.look:null;this.rsport=m.sport==='board'?'board':'ski'}
   else if(m.t==='start'&&!this.host){if(state==='play'){this.pend=m;return}this.seed=m.seed>>>0||1;this.map=MAPS[m.map]?m.map:'alpine';pick.mode='Friend';startRun()}
   else if(m.t==='s'&&Array.isArray(m.d)&&m.d.length>=20){this.buf.push({t:performance.now(),d:m.d.slice(0,20).map(v=>isFinite(+v)?+v:0)});if(this.buf.length>40)this.buf.shift();this.rscore=+m.d[16]||0}
-  else if(m.t==='end'){this.rfinal=+m.score||0;if(state==='over'&&pick.mode==='Friend')friendResult()}},
- leave(quiet){try{this.conn&&this.conn.close()}catch(e){}try{this.peer&&this.peer.destroy()}catch(e){}this.conn=this.peer=null;this.code='';if(!quiet)this.set('Host a race and share the code, or type your friend\'s code to join.')}
+  else if(m.t==='end'){this.rfinal=+m.score||0;if(state==='over'&&pick.mode==='Friend')friendResult()}
+  else if(m.t==='bye')this.gone()},
+ revive(){},
+ leave(quiet){clearTimeout(this.jt);if(this.linked)this.raw({t:'bye'});const ch=this.ch;this.ch=null;this.linked=false;this.mate=null;
+  if(ch&&this.client)setTimeout(()=>{try{this.client.removeChannel(ch)}catch(e){}},200);
+  if(!quiet){this.code='';this.set('Host a race and share the code, or type your friend\'s code to join.')}}
 };
 function sampleOf(s){return[r2(s.x),r2(s.z),r2(s.h),r3(s.head),s.base,Math.round(s.spin),Math.round(s.flip),r3(s.lean),r3(s.skid),s.air?1:0,s.crash>0?r2(s.crash):0,r2(s.bAng),s.bSide==='tail'?1:0,keys.grab&&s.air?1:0,Math.max(0,GT.indexOf(s.gType)),r2(s.speed),s.score,r2(s.crouch),s.sd||0,s.fd||0]}
 function applySample(G,a,b,f){const l=n=>a[n]+(b[n]-a[n])*f,n=f<.5?a:b;
  Object.assign(G,{x:l(0),z:l(1),h:l(2),head:l(3),base:n[4],spin:Math.abs(b[5]-a[5])>200?n[5]:l(5),flip:Math.abs(b[6]-a[6])>200?n[6]:l(6),lean:l(7),skid:l(8),air:!!n[9],crash:n[10],bAng:l(11),bSide:n[12]?'tail':'nose',grabOn:!!n[13],gType:GT[n[14]],speed:l(15),score:a[16],crouch:l(17),sd:n[18],fd:n[19],th:TH(l(1))})}
 // show the friend a little in the past so their movement stays smooth between messages
-function friendTick(){const b=NET.buf;if(!b.length)return;const t=performance.now()-150;let i=b.length-1;while(i>0&&b[i-1].t>t)i--;
+function friendTick(){const b=NET.buf;if(!b.length)return;const t=performance.now()-200;let i=b.length-1;while(i>0&&b[i-1].t>t)i--;
  const A=b[Math.max(0,i-1)],B2=b[i],f=B2.t>A.t?clamp((t-A.t)/(B2.t-A.t),0,1):1;applySample(RS,A.d,B2.d,f)}
 function friendResult(){const me2=S.score,them2=NET.rfinal!=null?NET.rfinal:null;
  if(NET.pend){const m=NET.pend;NET.pend=null;setTimeout(()=>{if(state==='over')NET.data(m)},1500)}
@@ -1119,7 +1127,7 @@ function update(dt){
  ski(S,{lr:(held('right')?1:0)-(held('left')?1:0),ud:(held('down')?1:0)-(held('up')?1:0),grab:!!keys.grab,tuck:!!keys.up,brake:!!keys.down,rawLR:(keys.right?1:0)-(keys.left?1:0),rawUD:(keys.down?1:0)-(keys.up?1:0)},dt);
  track(S);recTick();
  if(ghost)ghostTick(S.t);
- if(pick.mode==='Friend'){if((NET.sendT-=dt)<=0){NET.sendT=.08;NET.send({t:'s',d:sampleOf(S)})}friendTick()}
+ if(pick.mode==='Friend'){if((NET.sendT-=dt)<=0){NET.sendT=.11;NET.send({t:'s',d:sampleOf(S)})}friendTick()}
  if(tut){const k=TUT[tut.i].k;tut.t+=dt*((k==='steer'&&(keys.left||keys.right))||(k==='tuck'&&keys.up&&!S.air)?1:0);
   if((k==='steer'||k==='tuck')&&tut.t>.8)tutStep(k);if(k==='air'&&S.air)tutStep('air')}
  if(pick.mode==='1v1'){
@@ -1460,7 +1468,7 @@ function buildPlay(){
   const lk=lockLv('map',k),b=btn('<div class="thumb" style="background:linear-gradient('+c(m.top)+','+c(m.hor)+' 70%,'+c(m.snow)+' 71%)"></div>'+m.name+'<small>'+(lk?'Unlocks at level '+lk:m.sub)+'</small>',pick.map===k,()=>{if(lk)return toast('Reach level '+lk+' to ride '+m.name);if(pick.map===k)return;pick.map=k;savePick();reset();buildPlay()});if(lk)b.classList.add('locked');return b}));
  $('levelSeg').replaceChildren(...Object.keys(LEVELS).map(k=>btn(k,pick.level===k,()=>{pick.level=k;savePick();buildPlay()})));
  $('diffWrap').hidden=pick.mode!=='1v1';
- $('friendWrap').hidden=pick.mode!=='Friend';$('netStatus').innerHTML=NET.status;$('leaveBtn').hidden=!NET.peer;$('netHost').hidden=$('joinRow').hidden=!!NET.peer;
+ $('friendWrap').hidden=pick.mode!=='Friend';$('netStatus').innerHTML=NET.status;$('leaveBtn').hidden=!NET.ch;$('netHost').hidden=$('joinRow').hidden=!!NET.ch;
  $('modeName').textContent=MODES[pick.mode].n+(pick.mode==='1v1'?' · '+pick.level:'');
  $('mapName').textContent=MAPS[pick.map].name;
  $('bestTag').textContent=pick.mode==='Free'?'No clock':(pick.mode==='Daily'?'Today ':'Best ')+best;
