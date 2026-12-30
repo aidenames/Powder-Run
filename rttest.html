@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>rt test</title></head><body style="font:16px system-ui;background:#0b1626;color:#fff;padding:20px"><h1>Race service test</h1><ol id="log"></ol>
+<script src="supabase.min.js"></script><script>
+const log=t=>{const li=document.createElement('li');li.textContent=t;document.getElementById('log').append(li)};
+const U='https://limlilvioxgtpccobqyq.supabase.co',K='sb_publishable_pF737lbss5VkOzJs6bY8lg_gZiAqMig',t0=performance.now(),ms=()=>Math.round(performance.now()-t0)+' ms';
+const name='powderrun-TEST'+Math.random().toString(36).slice(2,6);
+const a=supabase.createClient(U,K,{auth:{persistSession:false}}),b=supabase.createClient(U,K,{auth:{persistSession:false}});
+const ca=a.channel(name,{config:{broadcast:{self:false}}}),cb=b.channel(name,{config:{broadcast:{self:false}}});
+let n=0;cb.on('broadcast',{event:'m'},({payload})=>{n++;if(n===1)log('PASS player B got message from A: '+JSON.stringify(payload)+' ('+ms()+')');if(n===20)log('PASS 20 messages arrived ('+ms()+')')});
+cb.subscribe(s=>{log('B channel: '+s+' ('+ms()+')');if(s==='SUBSCRIBED')ca.subscribe(s2=>{log('A channel: '+s2+' ('+ms()+')');if(s2==='SUBSCRIBED'){let i=0;const iv=setInterval(()=>{ca.send({type:'broadcast',event:'m',payload:{i:i++}});if(i>=20)clearInterval(iv)},110)}})});
+setTimeout(()=>log('done waiting'),12000);
+</script></body></html>

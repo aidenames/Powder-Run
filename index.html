@@ -897,7 +897,7 @@ function setGhostLook(on){Object.values(them.Mt).forEach(m=>{m.transparent=on;m.
 
 // ---------- friend race: messages pass through a Supabase Realtime channel named after the race code ----------
 // the publishable key is meant to live in web pages; it only allows what the project's settings allow
-const SUPA={url:'',key:''};
+const SUPA={url:'https://limlilvioxgtpccobqyq.supabase.co',key:'sb_publishable_pF737lbss5VkOzJs6bY8lg_gZiAqMig'};
 const NET={client:null,ch:null,host:false,code:'',me:'',mate:null,linked:false,status:'Host a race and share the code, or type your friend\'s code to join.',seed:1,map:null,rlook:null,rsport:null,buf:[],sendT:0,rfinal:null,rscore:0,pend:null,jt:0,
  on(){return this.linked&&!!this.ch},
  ready(){return!!(SUPA.url&&SUPA.key)},
