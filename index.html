@@ -231,7 +231,7 @@ const CG={on:/(^|\.)crazygames\./.test(location.hostname)||/[?&]cg=1/.test(locat
  stop(){if(this.playing){this.playing=false;this.call('gameplayStop')}}};
 if(CG.on){const s=document.createElement('script');s.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
  s.onload=()=>{const sdk=window.CrazyGames&&window.CrazyGames.SDK;if(!sdk)return;
-  Promise.resolve(sdk.init()).then(()=>{CG.sdk=sdk;CG.call('loadingStart');if(CG.ready)CG.call('loadingStop');if(CG.playing)CG.call('gameplayStart')}).catch(()=>{})};
+  Promise.resolve(sdk.init()).then(()=>{CG.sdk=sdk;if(typeof cgDevice==='function')cgDevice();CG.call('loadingStart');if(CG.ready)CG.call('loadingStop');if(CG.playing)CG.call('gameplayStart')}).catch(()=>{})};
  document.head.appendChild(s)}
 </script>
 <script>
@@ -1744,7 +1744,8 @@ function applySettings(changed){
  SFX.apply();
  pads();
 }
-const coarse=matchMedia('(pointer:coarse)').matches;
+let coarse=matchMedia('(pointer:coarse)').matches;
+function cgDevice(){try{const d=CG.sdk&&CG.sdk.user&&CG.sdk.user.systemInfo&&CG.sdk.user.systemInfo.device&&CG.sdk.user.systemInfo.device.type;if(d){coarse=d==='mobile'||d==='tablet';pads()}}catch(e){}}
 function pads(){const show=state==='play'&&(settings.touch==='On'||(settings.touch==='Auto'&&coarse));$('dpad').hidden=$('acts').hidden=!show}
 function showTab(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);
