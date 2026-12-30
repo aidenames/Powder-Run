@@ -909,7 +909,13 @@ const SFX={ctx:null,
   this.grind=loop('bandpass',3200,6);this.ring=c.createOscillator();this.ring.type='triangle';this.ring.frequency.value=930;this.ringG=g(0);
   const ring2=c.createOscillator();ring2.type='sine';ring2.frequency.value=1410;ring2.connect(this.ringG);ring2.start();this.ring.connect(this.ringG);this.ringG.connect(this.fx);this.ring.start();
   this.apply();this.music()},
- unlock(){this.init();if(this.ctx&&this.ctx.state!=='running'&&!document.hidden)this.ctx.resume().catch(()=>{})},
+ // iPhones only allow sound from a tap: on each tap, resume the audio and play a silent blip to wake the speaker.
+ // Telling Safari this is playback audio stops the silent switch from muting it, and a silent looping <audio> does the same on older iPhones
+ unlock(){this.init();const c=this.ctx;if(!c||document.hidden)return;
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+  if(!this.tag){try{const a=this.tag=document.createElement('audio');a.setAttribute('playsinline','');a.loop=true;a.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';a.volume=.01}catch(e){}}
+  if(this.tag&&this.tag.paused)this.tag.play().catch(()=>{});
+  if(c.state!=='running'){c.resume().catch(()=>{});try{const b=c.createBufferSource();b.buffer=c.createBuffer(1,1,22050);b.connect(c.destination);b.start(0)}catch(e){}}},
  apply(){if(!this.ctx)return;const t=this.ctx.currentTime;this.fx.gain.setTargetAtTime(settings.sound==='Off'?0:1,t,.05);this.mus.gain.setTargetAtTime(settings.music==='Off'?0:1,t,.3)},
  set(node,v,k){node.gain.setTargetAtTime(v,this.ctx.currentTime,k||.06)},
  // loops follow the rider every frame
@@ -944,8 +950,8 @@ const SFX={ctx:null,
     if(step%2===0||Math.random()<.35)pluck(ch[pat[i]]+12,t);
     next+=beat/2;step++}},200)}
 };
-for(const ev of['pointerdown','touchend','keydown','click'])addEventListener(ev,()=>SFX.unlock(),true);
-document.addEventListener('visibilitychange',()=>{if(!SFX.ctx)return;if(document.hidden)SFX.ctx.suspend();else SFX.ctx.resume().catch(()=>{})});
+for(const ev of['pointerdown','pointerup','touchstart','touchend','keydown','click'])addEventListener(ev,()=>SFX.unlock(),true);
+document.addEventListener('visibilitychange',()=>{if(!SFX.ctx)return;if(document.hidden){SFX.ctx.suspend();SFX.tag&&SFX.tag.pause()}else SFX.unlock()});
 
 // ---------- friend race: messages pass through a Supabase Realtime channel named after the race code ----------
 // the publishable key is meant to live in web pages; it only allows what the project's settings allow
@@ -977,9 +983,11 @@ const NET={client:null,ch:null,host:false,code:'',me:'',mate:null,linked:false,s
   if(!this.host&&p.t==='full'){clearTimeout(this.jt);this.leave(true);return this.set('That race already has two players.')}
   if(!this.host&&p.t==='welcome'&&!this.linked){clearTimeout(this.jt);this.mate=p.from;this.linked=true;this.raw({t:'hi',look,sport:pick.sport});this.set('Connected! Waiting for your friend to start the race.');return}
   if(this.linked&&p.from===this.mate)this.data(p)},
- gone(){this.linked=false;this.mate=null;this.set(this.host?'Your friend left. Waiting for someone to join with code <b>'+this.code+'</b>…':'Your friend left. Join a new race.');if(state==='play'&&pick.mode==='Friend')say('Your friend left the race',3)},
+ gone(){this.linked=false;this.mateLoaded=false;this.mate=null;this.set(this.host?'Your friend left. Waiting for someone to join with code <b>'+this.code+'</b>…':'Your friend left. Join a new race.');if(state==='play'&&pick.mode==='Friend')say('Your friend left the race',3)},
  data(m){if(!m||typeof m!=='object')return;
   if(m.t==='hi'){this.rlook=m.look&&typeof m.look==='object'?m.look:null;this.rsport=m.sport==='board'?'board':'ski';if(state==='lobby')partyLook()}
+  else if(m.t==='loaded'){if(this.host){if(waitFriend&&state==='play'){this.mateLoaded=false;this.send({t:'go'});beginCountdown()}else this.mateLoaded=true}}
+  else if(m.t==='go'){if(!this.host&&waitFriend)beginCountdown()}
   else if(m.t==='pause')friendPause(true)
   else if(m.t==='resume')friendPause(false)
   else if(m.t==='quitrace'){if(state==='paused'&&pausedBy==='them')friendPause(false);if(state==='play'&&pick.mode==='Friend')say('Your friend went back to the lobby',3)}
@@ -995,7 +1003,17 @@ const NET={client:null,ch:null,host:false,code:'',me:'',mate:null,linked:false,s
 function partyLook(){setGhostLook(false);setSport(them,NET.rsport||'ski');applyLook(them,Object.assign({},LOOK0,NET.rlook||{}))}
 const sayHi=()=>{if(NET.on())NET.send({t:'hi',look,sport:pick.sport})};
 // pausing in a friend race pauses both players until the one who paused resumes
-let pausedBy=null;
+let pausedBy=null,waitFriend=false,countdown=null,waitT=0;
+function beginCountdown(){waitFriend=false;countdown=3.2;lastBeep=4}
+let lastBeep=4;
+function holdTick(dt){
+ if(countdown!=null){countdown-=dt;const n=Math.ceil(countdown);
+  if(n<lastBeep&&n>=1){lastBeep=n;SFX.tone(660,.12,.18,'square')}
+  say(n>=1?String(n):'GO!',n>=1?.3:1.2);
+  if(countdown<=0){countdown=null;SFX.tone(1320,.14,.35,'square');say('GO!',1.2)}return}
+ waitT+=dt;say('Waiting for your friend to load…',.3);
+ if(waitT>15||!NET.on())beginCountdown()}
+const holding=()=>pick.mode==='Friend'&&(waitFriend||countdown!=null);
 function friendPause(on){
  if(on){if(state!=='play'||pick.mode!=='Friend')return;state='paused';pausedBy='them';$('xpl').textContent='';show('Paused','Your friend paused the race','Waiting for your friend…');$('go').disabled=true;$('menu').hidden=false}
  else if(state==='paused'&&pausedBy==='them'){pausedBy=null;$('go').disabled=false;state='play';setScreen(false);pads();CG.start()}}
@@ -1182,8 +1200,10 @@ function rivalInput(){
 }
 
 function update(dt){
+ msgT-=dt;
+ if(holding()){holdTick(dt);if((NET.sendT-=dt)<=0){NET.sendT=.11;NET.send({t:'s',d:sampleOf(S)})}friendTick();return}
  if(pick.mode!=='Free'&&!tut){time-=dt;if(time<=0){time=0;return end()}}
- msgT-=dt;S.t+=dt;
+ S.t+=dt;
  if(S.charge)S.charge+=dt;
  const held=k=>keys[k]&&!(S.air&&S.lock&&S.lock[k]);
  ski(S,{lr:(held('right')?1:0)-(held('left')?1:0),ud:(held('down')?1:0)-(held('up')?1:0),grab:!!keys.grab,tuck:!!keys.up,brake:!!keys.down,rawLR:(keys.right?1:0)-(keys.left?1:0),rawUD:(keys.down?1:0)-(keys.up?1:0)},dt);
@@ -1586,11 +1606,13 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dat
 $('randomize').onclick=()=>{look=randomLook();save('powderLook',look);applyLook(me,look);sayHi();buildLocker()};
 
 function setScreen(on){$('screen').style.display=on?'flex':'none'}
-function startRun(){reset();state='play';$('lobby').hidden=true;$('hud').hidden=false;setScreen(false);cam.fov=60;pads();CG.start();
+function startRun(){SFX.unlock();reset();
+ if(pick.mode==='Friend'){waitFriend=true;countdown=null;waitT=0;NET.send({t:'loaded'});if(NET.host&&NET.mateLoaded){NET.mateLoaded=false;NET.send({t:'go'});beginCountdown()}}else{waitFriend=false;countdown=null}
+state='play';$('lobby').hidden=true;$('hud').hidden=false;setScreen(false);cam.fov=60;pads();CG.start();
  tut=pro.tut||pick.mode==='Friend'?null:{i:0,t:0};tutShow();
  if(pick.mode==='Ghost'&&!ghost)say('No ghost yet. Finish a Score Run here to make one',3.5);
  if(pick.mode==='Daily')say('Daily Run: '+MAPS[curMap()].name,2.5)}
-function toLobby(){CG.stop();if(NET.on())setTimeout(partyLook,0);tut=null;$('tip').hidden=true;state='lobby';reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;$('lobby').hidden=false;$('hud').hidden=true;$('trick').textContent='';setScreen(false);pads();showTab(tab);clearKeys()}
+function toLobby(){SFX.unlock();CG.stop();if(NET.on())setTimeout(partyLook,0);tut=null;$('tip').hidden=true;state='lobby';reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;$('lobby').hidden=false;$('hud').hidden=true;$('trick').textContent='';setScreen(false);pads();showTab(tab);clearKeys()}
 function clearKeys(){for(const k in keys)keys[k]=false;if(S)S.charge=0;document.querySelectorAll('[data-k]').forEach(b=>b.classList.remove('on'))}
 function show(title,text,button){CG.stop();$('title').textContent=title;$('msg').textContent=text;$('go').textContent=button;setScreen(true);clearKeys();pads()}
 function end(){
@@ -1610,12 +1632,12 @@ function end(){
  else show(record?'New best!':'Run complete','Score '+S.score+' · '+(pick.mode==='Daily'?"Today's best ":'Best ')+best,'Ski again');
 }
 function pause(){if(state==='play'){state='paused';pausedBy='me';if(pick.mode==='Friend')NET.send({t:'pause'});$('xpl').textContent='';show('Paused',MAPS[curMap()].name+' · '+MODES[pick.mode].n,'Resume')}}
-$('playBtn').onclick=()=>{if(pick.mode!=='Friend')return startRun();if(!NET.on())return toast('Host or join a race with a friend first');if(!NET.host)return toast('Your friend starts the race');NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});startRun()};
+$('playBtn').onclick=()=>{if(pick.mode!=='Friend')return startRun();if(!NET.on())return toast('Host or join a race with a friend first');if(!NET.host)return toast('Your friend starts the race');NET.mateLoaded=false;NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});startRun()};
 $('hostBtn').onclick=()=>NET.hostRace();$('joinBtn').onclick=()=>NET.join($('joinCode').value);$('leaveBtn').onclick=()=>NET.leave();
 $('joinCode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')NET.join($('joinCode').value)});
 $('tipSkip').onclick=()=>{tutEnd();$('tip').hidden=true};
 $('howTo').onclick=()=>{pro.tut=false;saveP();startRun()};
-$('go').onclick=()=>{if(state==='over'&&pick.mode==='Friend'){if(!NET.host)return;if(!NET.on())return toLobby();NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});return startRun()}
+$('go').onclick=()=>{if(state==='over'&&pick.mode==='Friend'){if(!NET.host)return;if(!NET.on())return toLobby();NET.mateLoaded=false;NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});return startRun()}
  if(state==='paused'&&pausedBy==='them')return;
  if(state==='paused'&&pick.mode==='Friend')NET.send({t:'resume'});pausedBy=null;
  if(state==='over'){reset();if(ghost)them.root.visible=true}state='play';setScreen(false);$('go').blur();pads();CG.start()};
@@ -1628,7 +1650,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(state!=='lobby')return
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const d=(e.clientX-lastPX)*.012;lobbyYaw+=d;lobbyV=d*60;lastPX=e.clientX});
 for(const n of['pointerup','pointercancel'])renderer.domElement.addEventListener(n,()=>{dragging=false});
 
-function press(k,on){if(state!=='play'){keys[k]=false;return}if(!on&&S.lock)S.lock[k]=false;if(k==='jump'){
+function press(k,on){if(state!=='play'||holding()){keys[k]=false;return}if(!on&&S.lock)S.lock[k]=false;if(k==='jump'){
  if(on&&!keys.jump)S.charge=.001;
  if(!on&&keys.jump&&S.charge){
   S.power=Math.min(S.charge/.6,1);S.charge=0;
