@@ -56,7 +56,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #randomize{border:0;border-radius:999px;background:#ffffff1a;color:#fff;font:800 12px system-ui;padding:7px 12px}
 #playbar{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:stretch;gap:10px}
 #modeLine{flex:1;min-width:0;background:#0a1626d6;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff1c;border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center}
-#modeLine small{font:900 10px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#7fdcff}
+#modeLine small{font:900 11px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#7fdcff}
 #modeLine b{font:900 15px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #playBtn{border:0;border-radius:14px;background:linear-gradient(#ffe25e,#ffbb0a);color:#231800;font:italic 900 26px system-ui;letter-spacing:.06em;padding:12px 30px;box-shadow:0 4px 0 #b78300,0 10px 24px #0007}
 #playBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b78300}
@@ -81,7 +81,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .swatches button.locked::after{content:attr(data-lv);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 11px system-ui;color:#fff;text-shadow:0 1px 3px #000}
 #howTo{margin-top:6px;border:0;border-radius:10px;background:#ffffff1a;color:#fff;font:800 12px system-ui;padding:8px 12px}
 #tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 66px);z-index:2;background:#0a1626e8;border:1px solid #ffd23f88;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font:800 14px/1.3 system-ui;width:max-content;max-width:90vw;box-shadow:0 8px 20px #0006}
-#tip small{display:block;color:#ffd23f;font:900 10px system-ui;letter-spacing:.12em}
+#tip small{display:block;color:#ffd23f;font:900 11px system-ui;letter-spacing:.12em}
 #tipSkip{border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:800 12px system-ui;padding:8px 10px;flex:none}
 #toast{position:fixed;left:8px;right:8px;top:27%;text-align:center;font:900 15px system-ui;color:#ffd23f;text-shadow:0 2px 8px #000c;pointer-events:none;opacity:0;transition:opacity .3s;z-index:2}
 #toast.on{opacity:1}
@@ -146,7 +146,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
     <button id="leaveBtn" hidden>Leave race</button></div>
    <div id="diffWrap"><h2>Rival skill</h2><div class="seg" id="levelSeg"></div></div>
    <h2>Controls</h2>
-   <p class="help"><b>Snow:</b> ◀ ▶ carve · ▲ tuck · ▼ stop · hold JUMP and let go at the lip<br><b>Butters:</b> hold GRAB for a nose butter, GRAB + ▼ for a tail butter, ◀ ▶ to spin it<br><b>Air:</b> ◀ ▶ spin · ▲ front flip · ▼ backflip · GRAB, plus ▲ ▼ ◀ ▶ as you grab for different grabs<br><b>Switch:</b> land a 180 or a half-turn butter to ride backwards<br><b>Keys:</b> arrows or WASD, Space, G, P to pause<br><b>Rails and boxes:</b> ride up the ramp onto them, ◀ ▶ to slide sideways</p>
+   <p class="help"><b>Snow:</b> ◀ ▶ carve · ▲ tuck · ▼ stop · hold JUMP and let go at the lip<br><b>Butters:</b> hold GRAB for a nose butter, GRAB + ▼ for a tail butter, ◀ ▶ to spin it<br><b>Air:</b> ◀ ▶ spin · ▲ front flip · ▼ backflip · GRAB, plus ▲ ▼ ◀ ▶ as you grab for different grabs<br><b>Switch:</b> land a 180 or a half-turn butter to ride backwards<br><b>Keys:</b> arrows or WASD, Space to jump, G to grab, P to pause<br><b>Rails and boxes:</b> ride up the ramp onto them, ◀ ▶ to slide sideways</p>
    <button id="howTo">How to play</button>
   </div>
   <div data-pane="locker" hidden>
@@ -1582,7 +1582,7 @@ function buildLocker(){
 }
 function buildSettings(){
  $('setRows').replaceChildren(...SET_DEF.map(d=>{const r=document.createElement('div');r.className='setrow';const l=document.createElement('label');l.textContent=d.n;
-  const seg=document.createElement('div');seg.className='seg';seg.append(...d.o.map(v=>btn(v,settings[d.k]===v,()=>{settings[d.k]=v;save('powderSettings',settings);applySettings(d.k);buildSettings()})));r.append(l,seg);return r}));
+  const seg=document.createElement('div');seg.className='seg';seg.append(...d.o.map(v=>btn(v,settings[d.k]===v,()=>{settings[d.k]=v;if(d.k==='gfx')settings.gfxManual=true;save('powderSettings',settings);applySettings(d.k);buildSettings()})));r.append(l,seg);return r}));
 }
 function applySettings(changed){
  size();
@@ -1666,10 +1666,23 @@ for(const b of document.querySelectorAll('[data-k]')){
  for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,set(false));
 }
 addEventListener('contextmenu',e=>e.preventDefault());
-const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down',' ':'jump',g:'grab'};
-addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();press(map[e.key],true)}if(e.key==='Escape'||e.key==='p')pause();if(e.key==='Enter'&&state==='lobby')startRun()});
-addEventListener('keyup',e=>{if(map[e.key])press(map[e.key],false)});
+// keys go by their position on the keyboard, so WASD sits in the same place on AZERTY (ZQSD) and other layouts
+const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'jump',KeyG:'grab'};
+addEventListener('keydown',e=>{const k=map[e.code];if(k){e.preventDefault();press(k,true)}if(e.code==='KeyP')pause();if(e.key==='Enter'&&state==='lobby')$('playBtn').onclick()});
+addEventListener('keyup',e=>{const k=map[e.code];if(k)press(k,false)});
 
+// if the phone can't keep up, step the graphics down (once per few seconds) until it runs smoothly,
+// unless the player picked a graphics level themselves
+const perf={sum:0,n:0,skip:2.5,state:''};
+function perfTick(raw){
+ if(settings.gfxManual||settings.gfx==='Low'||document.hidden||raw>.5)return;
+ if(perf.state!==state){perf.state=state;perf.skip=2;perf.sum=perf.n=0}
+ if(perf.skip>0){perf.skip-=raw;return}
+ perf.sum+=raw;perf.n++;
+ if(perf.sum<3)return;
+ const fps=perf.n/perf.sum;perf.sum=perf.n=0;
+ if(fps<26){settings.gfx=settings.gfx==='High'?'Medium':'Low';save('powderSettings',settings);applySettings('gfx');perf.skip=4;
+  toast('Graphics set to '+settings.gfx+' so the game runs smoothly. You can change this in Settings.',3.5);if(tab==='settings'&&state==='lobby')buildSettings()}}
 function start(data){
  if(data.pick)Object.assign(pick,data.pick);
  applySettings();reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;showTab('play');
@@ -1678,7 +1691,7 @@ function start(data){
  if(CG.on||/[?&]quick=1/.test(location.search))startRun();
  let last=performance.now();
  requestAnimationFrame(function loop(now){
-  const dt=clamp((now-last)/1000,0,.04);last=now;
+  const raw=(now-last)/1000,dt=clamp(raw,0,.04);last=now;perfTick(raw);
   if(state==='play')update(dt);
   draw(dt);requestAnimationFrame(loop);
  });
