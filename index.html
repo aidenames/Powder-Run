@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Powder Run">
 <meta name="theme-color" content="#0b1626">
-<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, levels with unlockable gear, daily challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 90 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
+<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, levels with unlockable gear, daily challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code and a shared lobby, light background music and sound effects, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 90 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1626;font-family:system-ui,-apple-system,sans-serif;color:#14324a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}
@@ -260,7 +260,9 @@ const SET_DEF=[
  {k:'units',n:'Speed units',o:['km/h','mph']},
  {k:'touch',n:'Touch buttons',o:['Auto','On','Off']},
  {k:'snow',n:'Falling snow',o:['On','Off']},
- {k:'shake',n:'Camera shake',o:['On','Off']}];
+ {k:'shake',n:'Camera shake',o:['On','Off']},
+ {k:'music',n:'Music',o:['On','Off']},
+ {k:'sound',n:'Sound effects',o:['On','Off']}];
 const load=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){return Object.assign({},d)}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let pick=load('powderPick',{map:'alpine',mode:'Solo',level:'Medium',sport:'ski'});
@@ -268,7 +270,7 @@ if(pick.sport!=='board')pick.sport='ski';
 if(!MAPS[pick.map])pick.map='alpine';if(!MODES[pick.mode])pick.mode='Solo';if(!LEVELS[pick.level])pick.level='Medium';
 const LOOK0={jacket:'#e5484d',pants:'#2a2f38',helmet:'#f4f4f2',gaiter:'#3e8ef7',lens:0,skin:1,design:'Classic',skis:'#111318',poles:'#c9d1da',bdesign:'Topo',board:'#17b3c4',hfinish:'Gloss'};
 let look=load('powderLook',LOOK0);
-let settings=load('powderSettings',{gfx:'Medium',cam:'Normal',units:'km/h',touch:'Auto',snow:'On',shake:'On'});
+let settings=load('powderSettings',{gfx:'Medium',cam:'Normal',units:'km/h',touch:'Auto',snow:'On',shake:'On',music:'On',sound:'On'});
 let M=MAPS[pick.map];
 
 // ---------- progress: XP and levels, unlockable gear, daily challenges ----------
@@ -895,6 +897,56 @@ function ghostTick(t){const d=ghost.d,k=Math.min(t*10,d.length-1),i=Math.floor(k
  GS.done=k>=d.length-1}
 function setGhostLook(on){Object.values(them.Mt).forEach(m=>{m.transparent=on;m.opacity=on?.45:1;m.depthWrite=!on;m.needsUpdate=true});them.root.traverse(o=>{if(o.isMesh)o.castShadow=!on})}
 
+// ---------- sound: everything is made in code with Web Audio, so there are no files to load ----------
+const SFX={ctx:null,
+ init(){if(this.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const c=this.ctx=new AC(),g=v=>{const n=c.createGain();n.gain.value=v;return n};
+  this.out=g(.9);this.out.connect(c.destination);this.fx=g(1);this.mus=g(1);this.fx.connect(this.out);this.mus.connect(this.out);
+  const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;this.noiseBuf=buf;
+  const loop=(type,f,q,vol)=>{const s=c.createBufferSource();s.buffer=buf;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const gn=g(0);s.connect(fl);fl.connect(gn);gn.connect(this.fx);s.start();return{fl,gn,vol}};
+  this.carve=loop('bandpass',1400,.7);this.wind=loop('lowpass',500,.5);
+  // a rail rings at a few metal-like tones over a hiss
+  this.grind=loop('bandpass',3200,6);this.ring=c.createOscillator();this.ring.type='triangle';this.ring.frequency.value=930;this.ringG=g(0);
+  const ring2=c.createOscillator();ring2.type='sine';ring2.frequency.value=1410;ring2.connect(this.ringG);ring2.start();this.ring.connect(this.ringG);this.ringG.connect(this.fx);this.ring.start();
+  this.apply();this.music()},
+ unlock(){this.init();if(this.ctx&&this.ctx.state!=='running'&&!document.hidden)this.ctx.resume().catch(()=>{})},
+ apply(){if(!this.ctx)return;const t=this.ctx.currentTime;this.fx.gain.setTargetAtTime(settings.sound==='Off'?0:1,t,.05);this.mus.gain.setTargetAtTime(settings.music==='Off'?0:1,t,.3)},
+ set(node,v,k){node.gain.setTargetAtTime(v,this.ctx.currentTime,k||.06)},
+ // loops follow the rider every frame
+ tick(){if(!this.ctx||this.ctx.state!=='running')return;const live=state==='play'&&S&&S.crash<=0,s=S||{};
+  const sp=clamp((s.speed||0)/30,0,1.3),edge=Math.abs(s.lean||0)*.7+Math.abs(s.skid||0)*.9;
+  this.set(this.carve.gn,live&&!s.air&&!s.grind?sp*(.05+edge*.22)*(s.deep?1.4:1):0);
+  this.carve.fl.frequency.setTargetAtTime(s.deep?700+sp*500:1000+sp*900+edge*500,this.ctx.currentTime,.1);
+  this.set(this.wind.gn,state==='play'?Math.min(.16,sp*sp*(s.air?.16:.07)):0,.2);
+  const gr=live&&s.grind;this.set(this.grind.gn,gr?.09:0,.03);this.set(this.ringG,gr?(s.grind.type==='box'?.012:.03):0,.03);
+  if(gr)this.grind.fl.frequency.setTargetAtTime(s.grind.type==='box'?1500:3200,this.ctx.currentTime,.05)},
+ env(node,a,peak,dur){const t=this.ctx.currentTime;node.gain.setValueAtTime(0,t);node.gain.linearRampToValueAtTime(peak,t+a);node.gain.exponentialRampToValueAtTime(.0001,t+dur)},
+ burst(type,f,peak,dur,q){if(!this.ctx||this.ctx.state!=='running')return;const c=this.ctx,s=c.createBufferSource();s.buffer=this.noiseBuf;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q||.7;const g=c.createGain();s.connect(fl);fl.connect(g);g.connect(this.fx);this.env(g,.005,peak,dur);s.start();s.stop(c.currentTime+dur+.05)},
+ tone(f,peak,dur,type,slide,dest,at){if(!this.ctx||this.ctx.state!=='running')return;const c=this.ctx,o=c.createOscillator(),g=c.createGain(),t=at||c.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);o.connect(g);g.connect(dest||this.fx);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.05)},
+ pop(p){this.burst('highpass',1800,.12+.1*(p||0),.12)},
+ land(k){this.tone(95,.35*k+.1,.25,'sine',38);this.burst('lowpass',900,.25*k+.08,.3)},
+ crash(){this.burst('lowpass',600,.5,.6);this.tone(70,.3,.4,'sine',30)},
+ trick(combo){const base=[523.25,659.25,783.99,1046.5],up=Math.min(combo-1,4)*2;base.forEach((f,i)=>this.tone(f*Math.pow(2,up/12),.07,.35,'triangle',0,this.fx,this.ctx&&this.ctx.currentTime+i*.06))},
+ chime(){[659.25,880,1318.5].forEach((f,i)=>this.tone(f,.08,.6,'sine',0,this.fx,this.ctx&&this.ctx.currentTime+i*.12))},
+ click(){this.tone(1200,.04,.05,'square')},
+ // light, slow background music: soft chords and a gentle plucked pattern, looping every 16 beats
+ music(){const c=this.ctx,bpm=84,beat=60/bpm,lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;const bus=c.createGain();bus.gain.value=.5;lp.connect(bus);bus.connect(this.mus);
+  const N=n=>440*Math.pow(2,(n-69)/12),chords=[[57,60,64,67],[53,57,60,64],[48,52,55,60],[55,59,62,67]],pat=[0,2,1,3,2,1,3,2];
+  let next=c.currentTime+.2,step=0;
+  const pad=(n,t,d)=>{const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();o.type='sine';o2.type='triangle';o.frequency.value=N(n);o2.frequency.value=N(n)*1.003;o.connect(g);o2.connect(g);g.connect(lp);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.028,t+d*.35);g.gain.linearRampToValueAtTime(0,t+d);o.start(t);o2.start(t);o.stop(t+d+.1);o2.stop(t+d+.1)};
+  const pluck=(n,t)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=N(n);o.connect(g);g.connect(lp);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+beat*1.6);o.start(t);o.stop(t+beat*1.7)};
+  const bass=(n,t)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=N(n-12);o.connect(g);g.connect(lp);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+beat*3.5);o.start(t);o.stop(t+beat*3.6)};
+  setInterval(()=>{if(c.state!=='running')return;if(next<c.currentTime)next=c.currentTime+.05;
+   while(next<c.currentTime+.6){const ch=chords[Math.floor(step/8)%4],i=step%8,t=next;
+    if(i===0){ch.forEach(n=>pad(n,t,beat*8));bass(ch[0],t)}if(i===4)bass(ch[0]+7,t);
+    if(step%2===0||Math.random()<.35)pluck(ch[pat[i]]+12,t);
+    next+=beat/2;step++}},200)}
+};
+for(const ev of['pointerdown','touchend','keydown','click'])addEventListener(ev,()=>SFX.unlock(),true);
+document.addEventListener('visibilitychange',()=>{if(!SFX.ctx)return;if(document.hidden)SFX.ctx.suspend();else SFX.ctx.resume().catch(()=>{})});
+
 // ---------- friend race: messages pass through a Supabase Realtime channel named after the race code ----------
 // the publishable key is meant to live in web pages; it only allows what the project's settings allow
 const SUPA={url:'https://limlilvioxgtpccobqyq.supabase.co',key:'sb_publishable_pF737lbss5VkOzJs6bY8lg_gZiAqMig'};
@@ -927,7 +979,10 @@ const NET={client:null,ch:null,host:false,code:'',me:'',mate:null,linked:false,s
   if(this.linked&&p.from===this.mate)this.data(p)},
  gone(){this.linked=false;this.mate=null;this.set(this.host?'Your friend left. Waiting for someone to join with code <b>'+this.code+'</b>…':'Your friend left. Join a new race.');if(state==='play'&&pick.mode==='Friend')say('Your friend left the race',3)},
  data(m){if(!m||typeof m!=='object')return;
-  if(m.t==='hi'){this.rlook=m.look&&typeof m.look==='object'?m.look:null;this.rsport=m.sport==='board'?'board':'ski'}
+  if(m.t==='hi'){this.rlook=m.look&&typeof m.look==='object'?m.look:null;this.rsport=m.sport==='board'?'board':'ski';if(state==='lobby')partyLook()}
+  else if(m.t==='pause')friendPause(true)
+  else if(m.t==='resume')friendPause(false)
+  else if(m.t==='quitrace'){if(state==='paused'&&pausedBy==='them')friendPause(false);if(state==='play'&&pick.mode==='Friend')say('Your friend went back to the lobby',3)}
   else if(m.t==='start'&&!this.host){if(state==='play'){this.pend=m;return}this.seed=m.seed>>>0||1;this.map=MAPS[m.map]?m.map:'alpine';pick.mode='Friend';startRun()}
   else if(m.t==='s'&&Array.isArray(m.d)&&m.d.length>=20){this.buf.push({t:performance.now(),d:m.d.slice(0,20).map(v=>isFinite(+v)?+v:0)});if(this.buf.length>40)this.buf.shift();this.rscore=+m.d[16]||0}
   else if(m.t==='end'){this.rfinal=+m.score||0;if(state==='over'&&pick.mode==='Friend')friendResult()}
@@ -937,6 +992,13 @@ const NET={client:null,ch:null,host:false,code:'',me:'',mate:null,linked:false,s
   if(ch&&this.client)setTimeout(()=>{try{this.client.removeChannel(ch)}catch(e){}},200);
   if(!quiet){this.code='';this.set('Host a race and share the code, or type your friend\'s code to join.')}}
 };
+function partyLook(){setGhostLook(false);setSport(them,NET.rsport||'ski');applyLook(them,Object.assign({},LOOK0,NET.rlook||{}))}
+const sayHi=()=>{if(NET.on())NET.send({t:'hi',look,sport:pick.sport})};
+// pausing in a friend race pauses both players until the one who paused resumes
+let pausedBy=null;
+function friendPause(on){
+ if(on){if(state!=='play'||pick.mode!=='Friend')return;state='paused';pausedBy='them';$('xpl').textContent='';show('Paused','Your friend paused the race','Waiting for your friend…');$('go').disabled=true;$('menu').hidden=false}
+ else if(state==='paused'&&pausedBy==='them'){pausedBy=null;$('go').disabled=false;state='play';setScreen(false);pads();CG.start()}}
 function sampleOf(s){return[r2(s.x),r2(s.z),r2(s.h),r3(s.head),s.base,Math.round(s.spin),Math.round(s.flip),r3(s.lean),r3(s.skid),s.air?1:0,s.crash>0?r2(s.crash):0,r2(s.bAng),s.bSide==='tail'?1:0,keys.grab&&s.air?1:0,Math.max(0,GT.indexOf(s.gType)),r2(s.speed),s.score,r2(s.crouch),s.sd||0,s.fd||0]}
 function applySample(G,a,b,f){const l=n=>a[n]+(b[n]-a[n])*f,n=f<.5?a:b;
  Object.assign(G,{x:l(0),z:l(1),h:l(2),head:l(3),base:n[4],spin:Math.abs(b[5]-a[5])>200?n[5]:l(5),flip:Math.abs(b[6]-a[6])>200?n[6]:l(6),lean:l(7),skid:l(8),air:!!n[9],crash:n[10],bAng:l(11),bSide:n[12]?'tail':'nose',grabOn:!!n[13],gType:GT[n[14]],speed:l(15),score:a[16],crouch:l(17),sd:n[18],fd:n[19],th:TH(l(1))})}
@@ -974,7 +1036,7 @@ function trickEvent(e){
  if(e.spin>=180)tutStep('spin');if(e.grabT>0)tutStep('grab');if(e.flips>0)tutStep('flip');if(e.butterT>0)tutStep('butter');
  for(const t of today())if(t.f&&!pro.done.includes(t.id)&&t.f(e))finishTask(t);
 }
-function finishTask(t){pro.done.push(t.id);gainXP(TASK_XP);saveP();toast('Challenge complete: '+t.t+' · +'+TASK_XP+' XP',3)}
+function finishTask(t){SFX.chime();pro.done.push(t.id);gainXP(TASK_XP);saveP();toast('Challenge complete: '+t.t+' · +'+TASK_XP+' XP',3)}
 let levelUps=[];
 function gainXP(n){const a=lvlOf(pro.xp);pro.xp+=n;const b=lvlOf(pro.xp);if(b>a)levelUps.push(...unlockNames(a,b).map(u=>u),'Level '+b)}
 
@@ -990,7 +1052,7 @@ function trickName(spin,flips,flipDir,grab,gType){
 function points(spin,flips,grab,gType){return Math.round((spin/180*100+flips*350+(grab>.25?(100+Math.min(grab,1.5)*200)*(GRAB_PTS[gType]||1):0))*(flips&&spin?1.5:1))}
 function award(s,name,pts,info){
  s.combo++;const mult=Math.min(s.combo,s===S?5:LEVELS[pick.level].cap);pts*=mult;s.score+=pts;
- if(s===S){say(name+' +'+pts+(mult>1?' (x'+mult+')':''),2.3);trickEvent(Object.assign({combo:s.combo,sw:name.startsWith('Switch')},info||{}))}
+ if(s===S){SFX.trick(s.combo);say(name+' +'+pts+(mult>1?' (x'+mult+')':''),2.3);trickEvent(Object.assign({combo:s.combo,sw:name.startsWith('Switch')},info||{}))}
 }
 // rails and boxes: score grows with the time you hold the slide
 function endGrind(s){
@@ -1006,9 +1068,9 @@ function endButter(s,score){
  if(score&&t>.35)award(s,(s.bSwitch?'Switch ':'')+(side==='nose'?'Nose':'Tail')+' Butter'+(r?' '+r:''),Math.round(80+Math.min(t,3)*90+r/180*150),{butterT:t});
 }
 let shakeK=0;
-function bail(s,why){s.grind=s.appr=null;s.gSide=0;s.crash=1.4;s.combo=0;s.air=false;s.butter=null;s.snow=Math.min(1,(s.snow||0)+.4);s.h=0;s.spin=s.flip=0;s.speed*=.45;puff(s.x,H(s.x,s.z),s.z,60,0,5);if(s===S){say(why);shakeK=1;if(navigator.vibrate)navigator.vibrate(100)}}
+function bail(s,why){if(s===S)SFX.crash();s.grind=s.appr=null;s.gSide=0;s.crash=1.4;s.combo=0;s.air=false;s.butter=null;s.snow=Math.min(1,(s.snow||0)+.4);s.h=0;s.spin=s.flip=0;s.speed*=.45;puff(s.x,H(s.x,s.z),s.z,60,0,5);if(s===S){say(why);shakeK=1;if(navigator.vibrate)navigator.vibrate(100)}}
 function land(s){
- s.air=false;s.h=0;s.vAlt=0;
+ s.air=false;s.h=0;s.vAlt=0;if(s===S)SFX.land(clamp(-s.va/13,.3,1));
  s.crouch=clamp(-s.va/13,.3,1);puff(s.x,H(s.x,s.z),s.z,34,0,3.5);s.snow=Math.min(1,(s.snow||0)+.06);if(s===S)shakeK=Math.max(shakeK,s.crouch*.6);
  const spin=Math.round(Math.abs(s.spin)/180)*180,flips=Math.round(Math.abs(s.flip)/360);
  if(Math.abs(Math.abs(s.spin)-spin)>55||Math.abs(Math.abs(s.flip)-flips*360)>70)return bail(s,'Bailed! Let go sooner');
@@ -1017,7 +1079,7 @@ function land(s){
  if(!name)return;
  award(s,(s.swTO?'Switch ':'')+name,Math.round(points(spin,flips,s.grab,s.gType)*(s.swTO?1.2:1)),{spin,flips,grabT:s.grab>.25&&s.gType?s.grab:0});
 }
-function takeoff(s,h,va){s.appr=null;if(s.butter)endButter(s,true);if(s.grind)endGrind(s);settleBase(s);Object.assign(s,{air:true,h,va,spin:0,flip:0,sd:0,fd:0,grab:0,buffer:0,spinV:0,flipV:0,lock:{...keys},gType:null,swTO:s.base===180})}
+function takeoff(s,h,va){s.appr=null;if(s===S)SFX.pop(s.power);if(s.butter)endButter(s,true);if(s.grind)endGrind(s);settleBase(s);Object.assign(s,{air:true,h,va,spin:0,flip:0,sd:0,fd:0,grab:0,buffer:0,spinV:0,flipV:0,lock:{...keys},gType:null,swTO:s.base===180})}
 function settle(a,dir,step,dt,rate){
  if(!dir)return a;
  const goal=(dir>0?Math.ceil((a-25)/step):Math.floor((a+25)/step))*step,d=goal-a;
@@ -1262,14 +1324,14 @@ function grabPose(o,gt,bd){
 }
 // lobby idle: weight shifts, breathing, a look around and the odd pole tap
 let lobbyYaw=.5,lobbyV=0,dragging=false;
-function lobbyPose(o,dt){
- const t=performance.now()/1000;
- if(!dragging){lobbyYaw+=lobbyV*dt;lobbyV*=Math.pow(.04,dt)}
- o.root.position.set(LOBBY.x,deckY,LOBBY.z);
- o.blob.position.set(LOBBY.x,deckY+.02,LOBBY.z);o.blob.quaternion.setFromUnitVectors(ZV,UPV);o.blob.scale.setScalar(1.3);o.blob.material.opacity=.5;o.blob.visible=true;
+function lobbyPose(o,dt,dx,turn){dx=dx||0;
+ const t=performance.now()/1000+(o===me?0:2.7);
+ if(o===me&&!dragging){lobbyYaw+=lobbyV*dt;lobbyV*=Math.pow(.04,dt)}
+ o.root.position.set(LOBBY.x+dx,deckY,LOBBY.z);
+ o.blob.position.set(LOBBY.x+dx,deckY+.02,LOBBY.z);o.blob.quaternion.setFromUnitVectors(ZV,UPV);o.blob.scale.setScalar(1.3);o.blob.material.opacity=.5;o.blob.visible=true;
  const bd=o.sport==='board';
  // a boarder stands side-on to the board, so turn the rig to face the camera either way
- o.dir.rotation.set(0,Math.PI+lobbyYaw+(bd?Math.PI/2:0),0);
+ o.dir.rotation.set(0,Math.PI+(o===me?lobbyYaw:0)+(turn||0)+(bd?Math.PI/2:0),0);
  o.yaw.rotation.set(0,0,0);o.lean.position.x=0;o.pitch.position.set(0,1,0);o.pitch.rotation.set(0,0,0);o.but.position.set(0,0,0);o.but.rotation.set(0,0,0);
  o.board.position.set(0,.05,0);o.board.rotation.set(0,0,0);
  o.lean.rotation.z=Math.sin(t*.55)*.025;
@@ -1285,7 +1347,7 @@ function lobbyPose(o,dt){
  o.skis.forEach(k=>{k.position.y=.05;k.position.z=0;k.rotation.set(0,0,0)});
  seatFeet(o);
  // the lobby shows a clean, dry rider in a light breeze
- riderFX(o,dt,{x:LOBBY.x,gy:deckY,z:LOBBY.z,h:0,yawH:-o.dir.rotation.y,speed:0,head:0,snow:0,wet:0,nx:0,nz:0,lobby:true});
+ riderFX(o,dt,{x:LOBBY.x+dx,gy:deckY,z:LOBBY.z,h:0,yawH:-o.dir.rotation.y,speed:0,head:0,snow:0,wet:0,nx:0,nz:0,lobby:true});
 }
 
 // ---------- camera and frame ----------
@@ -1293,9 +1355,13 @@ let camYaw=0,camY=5,fY=1.05,fD=4.6;
 const jumpBtn=$('jump');
 const CAMF={Close:.8,Normal:1,Far:1.3};
 const FOCUS={def:[1.05,4.6],chest:[1.3,2.9],legs:[.7,3.1],head:[1.62,1.75],skis:[.35,2.8]};
-let tab='play',slot=0;
+let tab='play',slot=0,partyK=0;
 function lobbyDraw(dt){
- moveGround(LOBBY.z);lobbyPose(me,dt);
+ // in a friend party both riders stand on the deck together
+ const party=NET.on()&&pick.mode==='Friend';partyK=ease(partyK,party?1:0,5,dt);
+ moveGround(LOBBY.z);lobbyPose(me,dt,-.75*partyK);
+ them.root.visible=them.blob.visible=them.strap.m.visible=them.contact.visible=party;
+ if(party)lobbyPose(them,dt,.75,-.35);
  const [ty,td]=tab==='locker'?FOCUS[(slots()[slot]||slots()[0]).f]:FOCUS.def;fY=ease(fY,ty,4,dt);fD=ease(fD,td,4,dt);
  // frame the skier in the space the panels leave open
  const pr=$('panel').getBoundingClientRect(),wide=pr.width<innerWidth*.6&&pr.height>innerHeight*.5;
@@ -1303,7 +1369,7 @@ function lobbyDraw(dt){
  const cx=(leftX+innerWidth)/2,cy=(topY+botY)/2,zoom=clamp(innerHeight/areaH,1,1.9);
  cam.fov=cam.aspect<1?46:36;
  cam.setViewOffset(innerWidth,innerHeight,-(cx-innerWidth/2),innerHeight/2-cy,innerWidth,innerHeight);
- const d=fD*zoom*(cam.aspect<1?1.05:1)*(areaW<innerWidth*.6?1.2:1);
+ const d=fD*zoom*(cam.aspect<1?1.05:1)*(areaW<innerWidth*.6?1.2:1)*(1+partyK*(tab==='locker'?0:.4));
  const tgt=new T.Vector3(LOBBY.x,deckY+fY,LOBBY.z);
  cam.position.set(tgt.x,tgt.y+.22+fD*.04,tgt.z+d);cam.lookAt(tgt);cam.updateProjectionMatrix();
  frameCommon(tgt.x,tgt.y,tgt.z,dt,0,false,cam.position.distanceTo(tgt));
@@ -1430,6 +1496,7 @@ function frameCommon(x,y,z,dt,drift,blurOK,focus){
  renderFrame(blurOK,focus);
 }
 function draw(dt){
+ SFX.tick();
  if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on');
  if(state==='lobby')return lobbyDraw(dt);
  cam.clearViewOffset();
@@ -1462,7 +1529,7 @@ function draw(dt){
 function btn(html,on,click,cls){const b=document.createElement('button');b.innerHTML=html;b.setAttribute('aria-pressed',on);b.onclick=click;if(cls)b.className=cls;return b}
 const savePick=()=>save('powderPick',pick);
 function buildPlay(){
- $('sportSeg').replaceChildren(...[['ski','Skis'],['board','Snowboard']].map(([k,n])=>btn(n,pick.sport===k,()=>{if(pick.sport===k)return;pick.sport=k;savePick();setSport(me,k);setSport(them,k);buildPlay()})));
+ $('sportSeg').replaceChildren(...[['ski','Skis'],['board','Snowboard']].map(([k,n])=>btn(n,pick.sport===k,()=>{if(pick.sport===k)return;pick.sport=k;savePick();setSport(me,k);if(!NET.on())setSport(them,k);sayHi();buildPlay()})));
  $('modeCards').replaceChildren(...Object.keys(MODES).map(k=>btn(MODES[k].n+'<small>'+MODES[k].d+'</small>',pick.mode===k,()=>{pick.mode=k;savePick();loadBest();buildPlay()})));
  $('mapCards').replaceChildren(...Object.keys(MAPS).map(k=>{const m=MAPS[k],c=v=>'#'+new T.Color(v).getHexString();
   const lk=lockLv('map',k),b=btn('<div class="thumb" style="background:linear-gradient('+c(m.top)+','+c(m.hor)+' 70%,'+c(m.snow)+' 71%)"></div>'+m.name+'<small>'+(lk?'Unlocks at level '+lk:m.sub)+'</small>',pick.map===k,()=>{if(lk)return toast('Reach level '+lk+' to ride '+m.name);if(pick.map===k)return;pick.map=k;savePick();reset();buildPlay()});if(lk)b.classList.add('locked');return b}));
@@ -1483,7 +1550,7 @@ function buildLocker(){
  const L=slots();if(slot>=L.length)slot=0;const s=L[slot];$('slotName').textContent=s.n;
  $('slotChips').replaceChildren(...L.map((q,i)=>btn(q.n,i===slot,()=>{slot=i;buildLocker()})));
  const kind={color:'color',lens:'lens',design:'design',finish:'finish'}[s.t];
- const set=v=>{const lk=kind&&look[s.k]!==v?lockLv(kind,v):0;if(lk)return toast('Unlocks at level '+lk);look[s.k]=v;save('powderLook',look);applyLook(me,look);buildLocker()};
+ const set=v=>{const lk=kind&&look[s.k]!==v?lockLv(kind,v):0;if(lk)return toast('Unlocks at level '+lk);look[s.k]=v;save('powderLook',look);applyLook(me,look);sayHi();buildLocker()};
  const mark=(b,v)=>{const lk=kind&&look[s.k]!==v?lockLv(kind,v):0;if(lk){b.classList.add('locked');b.dataset.lv='Lv '+lk;b.title='Unlocks at level '+lk}return b};
  const w=$('swatches');w.className='swatches'+(s.t==='design'||s.t==='lens'||s.t==='finish'?' wide':'');
  if(s.t==='color')w.replaceChildren(...PAL.map(c=>{const b=btn('',look[s.k]===c,()=>set(c));b.style.background=c;b.setAttribute('aria-label',c);return mark(b,c)}));
@@ -1507,6 +1574,7 @@ function applySettings(changed){
  setPost();
  if(changed==='gfx'&&state==='lobby')world();
  flakes.visible=settings.snow==='On';
+ SFX.apply();
  pads();
 }
 const coarse=matchMedia('(pointer:coarse)').matches;
@@ -1515,14 +1583,14 @@ function showTab(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b
  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);
  if(t==='play')buildPlay();if(t==='locker')buildLocker();if(t==='settings')buildSettings()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-$('randomize').onclick=()=>{look=randomLook();save('powderLook',look);applyLook(me,look);buildLocker()};
+$('randomize').onclick=()=>{look=randomLook();save('powderLook',look);applyLook(me,look);sayHi();buildLocker()};
 
 function setScreen(on){$('screen').style.display=on?'flex':'none'}
 function startRun(){reset();state='play';$('lobby').hidden=true;$('hud').hidden=false;setScreen(false);cam.fov=60;pads();CG.start();
  tut=pro.tut||pick.mode==='Friend'?null:{i:0,t:0};tutShow();
  if(pick.mode==='Ghost'&&!ghost)say('No ghost yet. Finish a Score Run here to make one',3.5);
  if(pick.mode==='Daily')say('Daily Run: '+MAPS[curMap()].name,2.5)}
-function toLobby(){CG.stop();tut=null;$('tip').hidden=true;state='lobby';reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;$('lobby').hidden=false;$('hud').hidden=true;$('trick').textContent='';setScreen(false);pads();showTab(tab);clearKeys()}
+function toLobby(){CG.stop();if(NET.on())setTimeout(partyLook,0);tut=null;$('tip').hidden=true;state='lobby';reset();them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=false;$('lobby').hidden=false;$('hud').hidden=true;$('trick').textContent='';setScreen(false);pads();showTab(tab);clearKeys()}
 function clearKeys(){for(const k in keys)keys[k]=false;if(S)S.charge=0;document.querySelectorAll('[data-k]').forEach(b=>b.classList.remove('on'))}
 function show(title,text,button){CG.stop();$('title').textContent=title;$('msg').textContent=text;$('go').textContent=button;setScreen(true);clearKeys();pads()}
 function end(){
@@ -1541,15 +1609,17 @@ function end(){
  else if(ghost)show(S.score>ghost.score?'You beat your ghost!':'Your ghost wins','You '+S.score+' · Ghost '+ghost.score,'Race again');
  else show(record?'New best!':'Run complete','Score '+S.score+' · '+(pick.mode==='Daily'?"Today's best ":'Best ')+best,'Ski again');
 }
-function pause(){if(state==='play'){state='paused';$('xpl').textContent='';show('Paused',MAPS[curMap()].name+' · '+MODES[pick.mode].n,'Resume')}}
+function pause(){if(state==='play'){state='paused';pausedBy='me';if(pick.mode==='Friend')NET.send({t:'pause'});$('xpl').textContent='';show('Paused',MAPS[curMap()].name+' · '+MODES[pick.mode].n,'Resume')}}
 $('playBtn').onclick=()=>{if(pick.mode!=='Friend')return startRun();if(!NET.on())return toast('Host or join a race with a friend first');if(!NET.host)return toast('Your friend starts the race');NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});startRun()};
 $('hostBtn').onclick=()=>NET.hostRace();$('joinBtn').onclick=()=>NET.join($('joinCode').value);$('leaveBtn').onclick=()=>NET.leave();
 $('joinCode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')NET.join($('joinCode').value)});
 $('tipSkip').onclick=()=>{tutEnd();$('tip').hidden=true};
 $('howTo').onclick=()=>{pro.tut=false;saveP();startRun()};
 $('go').onclick=()=>{if(state==='over'&&pick.mode==='Friend'){if(!NET.host)return;if(!NET.on())return toLobby();NET.seed=(Math.random()*1e9|0)+1;NET.map=pick.map;NET.send({t:'start',seed:NET.seed,map:NET.map});return startRun()}
+ if(state==='paused'&&pausedBy==='them')return;
+ if(state==='paused'&&pick.mode==='Friend')NET.send({t:'resume'});pausedBy=null;
  if(state==='over'){reset();if(ghost)them.root.visible=true}state='play';setScreen(false);$('go').blur();pads();CG.start()};
-$('menu').onclick=toLobby;
+$('menu').onclick=()=>{if(pick.mode==='Friend'&&(state==='paused'||state==='play'))NET.send({t:'quitrace'});pausedBy=null;$('go').disabled=false;toLobby()};
 $('pause').onclick=pause;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else NET.revive()});
 // drag to turn the skier in the lobby
