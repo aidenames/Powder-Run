@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Powder Run</title>
+<title>Ski &amp; Shred</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Powder Run">
+<meta name="apple-mobile-web-app-title" content="Ski &amp; Shred">
 <meta name="theme-color" content="#0b1626">
-<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, a 30-level season pass, coins and a daily item shop, daily, weekly and all-time challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code and a shared lobby, light background music and sound effects, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 45 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
+<meta name="claude:search" content="Ski &amp; Shred is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, a 30-level season pass, coins and a daily item shop, daily, weekly and all-time challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code and a shared lobby, light background music and sound effects, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 45 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1626;font-family:system-ui,-apple-system,sans-serif;color:#14324a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}
@@ -150,7 +150,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 <div id="lobby" hidden>
  <header id="top">
-  <div id="brand">POWDER<b>RUN</b></div>
+  <div id="brand">SKI&amp;<b>SHRED</b></div>
   <nav id="tabs">
    <button data-tab="play" aria-pressed="true">Play</button>
    <button data-tab="locker" aria-pressed="false">Locker</button>
@@ -269,9 +269,9 @@ const MAPS={
 // rival skill: the biggest spin it tries, how often it flips and grabs, how often it falls, its combo cap,
 // a small points edge, whether it butters between jumps and hits rails, and how hard it pushes for speed
 const LEVELS={
- Easy:{maxSpin:360,flip:.1,grab:.6,bail:.15,cap:2,mult:1,butter:0,rails:0,push:.4},
- Medium:{maxSpin:720,flip:.3,grab:.8,bail:.07,cap:3,mult:1,butter:.06,rails:1,push:.7},
- Pro:{maxSpin:1080,flip:.5,grab:.95,bail:.03,cap:4,mult:1,butter:.1,rails:1,push:1}
+ Easy:{target:[15000,25000],maxSpin:360,flip:.1,grab:.6,bail:.15,cap:2,mult:1,butter:0,rails:0,push:.4},
+ Medium:{target:[28000,42000],maxSpin:720,flip:.3,grab:.8,bail:.07,cap:3,mult:1,butter:.06,rails:1,push:.7},
+ Pro:{target:[45000,65000],maxSpin:1080,flip:.5,grab:.95,bail:.03,cap:4,mult:1,butter:.1,rails:1,push:1}
 };
 const RUN_T=45;
 const MODES={Solo:{n:'Score Run',d:'45 seconds to chain the best tricks'},Daily:{n:'Daily Run',d:'Same mountain for everyone today'},Ghost:{n:'Ghost Race',d:'Race a replay of your best run'},Friend:{n:'Friend Race',d:'Race a friend online with a code'},'1v1':{n:'1v1 Duel',d:'Beat a computer rival in 45 seconds'},Free:{n:'Freeride',d:'No clock. Cruise and practice'}};
@@ -710,7 +710,7 @@ function skiTexture(design,base,accent,W){
  g.fillStyle=base;g.fillRect(0,0,64,512);
  const light=new T.Color(base).getHSL({}).l>.6,ink=light?'#14181f':'#ffffff';
  g.globalAlpha=1;
- if(design==='Classic'){g.fillStyle=accent;g.fillRect(27,40,10,432);g.fillStyle=ink;g.globalAlpha=.85;g.font='900 20px system-ui';g.save();g.translate(40,330);g.rotate(-Math.PI/2);g.fillText('POWDER',0,0);g.restore()}
+ if(design==='Classic'){g.fillStyle=accent;g.fillRect(27,40,10,432);g.fillStyle=ink;g.globalAlpha=.85;g.font='900 20px system-ui';g.save();g.translate(40,330);g.rotate(-Math.PI/2);g.fillText('SHRED',0,0);g.restore()}
  if(design==='Stripes'){g.fillStyle=ink;g.globalAlpha=.8;for(let y=-64;y<512;y+=36){g.beginPath();g.moveTo(0,y);g.lineTo(64,y+40);g.lineTo(64,y+52);g.lineTo(0,y+12);g.fill()}}
  if(design==='Chevron'){g.strokeStyle=accent;g.lineWidth=7;for(let y=60;y<470;y+=42){g.beginPath();g.moveTo(4,y+18);g.lineTo(32,y);g.lineTo(60,y+18);g.stroke()}}
  if(design==='Fade'){const q=g.createLinearGradient(0,0,0,512);q.addColorStop(0,base);q.addColorStop(.55,accent);q.addColorStop(1,'#0c0e12');g.fillStyle=q;g.fillRect(0,0,64,512)}
@@ -976,7 +976,7 @@ function reset(){
  them.root.visible=them.blob.visible=them.contact.visible=them.strap.m.visible=duel||gh||fr;
  S.board=B.board=pick.sport==='board';setSport(me,pick.sport);setSport(them,gh?ghost.sport:fr?(NET.rsport||pick.sport):pick.sport);
  setGhostLook(gh);
- if(duel)applyLook(them,randomLook());
+ if(duel){applyLook(them,randomLook());const tg=LEVELS[pick.level].target;B.target=Math.round(rnd(tg[0],tg[1])/100)*100;B.lastAw=null;B.every=0}
  if(fr){NET.buf=[];NET.rfinal=null;NET.rscore=0;applyLook(them,Object.assign({},LOOK0,NET.rlook||{}));RS=skier(CX(0)+2,0);RS.board=NET.rsport==='board';S.x=CX(0)+(NET.host?-2:2);RS.x=CX(0)+(NET.host?2:-2)}
  if(gh){applyLook(them,ghost.look);GS=skier(ghost.d[0][0],ghost.d[0][1]);GS.board=ghost.sport==='board';ghostTick(0)}
 }
@@ -1172,7 +1172,11 @@ function trickName(spin,flips,flipDir,grab,gType){
 }
 function points(spin,flips,grab,gType){return Math.round((spin/180*100+flips*350+(grab>.25?(100+Math.min(grab,1.5)*200)*(GRAB_PTS[gType]||1):0))*(flips&&spin?1.5:1))}
 function award(s,name,pts,info){
- s.combo++;const mult=Math.min(s.combo,s===S?5:LEVELS[pick.level].cap);pts*=mult;if(s===B)pts=Math.round(pts*LEVELS[pick.level].mult);s.score+=pts;
+ s.combo++;const mult=Math.min(s.combo,s===S?5:LEVELS[pick.level].cap);pts*=mult;if(s===B)pts=Math.round(pts*LEVELS[pick.level].mult);
+ // the rival aims for a random final score in its skill's range: each trick is worth the share of the gap it still has to close
+ if(s===B&&B.target){const now=RUN_T-time,gap=Math.max(0,B.target-B.score),every=B.lastAw!=null?clamp(now-B.lastAw,1,6):2.5;B.every=B.every?B.every*.7+every*.3:every;B.lastAw=now;
+  const left=Math.max(1,time/B.every);pts=Math.max(Math.round(pts*.4),Math.round(time<4?gap:gap/left*rnd(.75,1.25)))}
+ s.score+=pts;
  if(s===S){SFX.trick(s.combo);say(name+' +'+pts+(mult>1?' (x'+mult+')':''),2.3);trickEvent(Object.assign({combo:s.combo,sw:name.startsWith('Switch')},info||{}))}
 }
 // rails and boxes: score grows with the time you hold the slide
@@ -1762,6 +1766,8 @@ function end(){
  state='over';const record=pick.mode!=='Free'&&S.score>best;
  if(record){best=S.score;try{localStorage.setItem(bestKey(),best)}catch(e){}if(pick.mode!=='1v1'&&pick.mode!=='Friend')saveGhost()}
  if(pick.mode==='Friend')NET.send({t:'end',score:S.score});
+ // if the rival fell near the end and missed its range, its last run of points still lands it there
+ if(pick.mode==='1v1'&&B.target&&B.score<B.target*.9)B.score=Math.round(B.target*rnd(.9,.98)/10)*10;
  levelUps=[];const lv0=lvlOf(pro.xp),c0=pro.coins;
  if(pick.mode!=='Free'){stat('runs',1);stat('score',S.score);stat('best',S.score)}
  if((pick.mode==='1v1'&&S.score>B.score)||(pick.mode==='Friend'&&NET.rfinal!=null&&S.score>NET.rfinal))stat('wins',1);
