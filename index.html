@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Powder Run">
 <meta name="theme-color" content="#0b1626">
-<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, levels with unlockable gear, daily challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code and a shared lobby, light background music and sound effects, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 45 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
+<meta name="claude:search" content="Powder Run is a realistic 3D freestyle skiing game with five mountains (including a rail park and a steep big-mountain face), a guided first run, a 30-level season pass, coins and a daily item shop, daily, weekly and all-time challenges, a Daily Run, ghost races against your best run, online friend races with a 5-letter code and a shared lobby, light background music and sound effects, a 3D lobby, a locker to customize your skier's jacket, pants, helmet, goggles and skis, and settings for graphics and camera. Choose skis or a snowboard. Modes: 45 second score runs, 1v1 against a computer rider, and untimed freeride. Carve, ride switch, butter on the nose or tail, and throw spins, flips, corks and grabs like Mute, Japan, Indy, Method and Stalefish.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1626;font-family:system-ui,-apple-system,sans-serif;color:#14324a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}
@@ -94,6 +94,31 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #leaveBtn{margin-top:6px}
 #netStatus b{color:#ffd23f;font-size:18px;letter-spacing:.2em}
 
+#tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none}
+@media (max-width:640px){#top{flex-wrap:wrap;row-gap:4px}#tabs{margin-left:0;width:100%}#tabs button{padding:6px 8px;font-size:13px}#lvlTag,#bestTag{top:calc(env(safe-area-inset-top) + 92px)}#dragHint{top:calc(env(safe-area-inset-top) + 128px)}}
+.coin{display:inline-block;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f0b400 60%,#b07a00);vertical-align:-1px;margin:0 3px 0 6px;box-shadow:0 0 0 1px #0004}
+.ch{padding:8px 4px;border-bottom:1px solid #ffffff12}
+.ch .row{display:flex;gap:8px;align-items:center;font:700 12px/1.3 system-ui;color:#ffffffe0}
+.ch .row span{flex:1}.ch .row em{font:800 11px system-ui;color:#ffd23f;font-style:normal;white-space:nowrap}
+.ch .bar{height:5px;border-radius:3px;background:#ffffff1c;margin-top:5px;overflow:hidden}.ch .bar b{display:block;height:100%;background:#5fd4ff}
+.ch.done .row{color:#ffffff80}.ch.done .bar b{background:#21b47a}
+.ch small{font:700 11px system-ui;color:#ffffff90}
+.sub{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 4px}.sub h2{margin:0!important}.sub small{font:700 11px system-ui;color:#ffffff90}
+.pass{display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:10px;font:700 12px system-ui;color:#ffffffd0}
+.pass b{min-width:44px;font:900 12px system-ui;color:#7fdcff}.pass span{flex:1}.pass i{font-style:normal;font:800 11px system-ui}
+.pass.got{color:#ffffff80}.pass.got i{color:#21b47a}.pass.next{background:#ffd23f22;border:1px solid #ffd23f66}.pass.next i{color:#ffd23f}
+.sw{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;border:1px solid #fff5}
+#shopGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.shopItem{border:2px solid #ffffff14;background:#ffffff0d;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;color:#fff;font:800 12px system-ui}
+.shopItem .pv{height:34px;border-radius:8px;background-size:cover;background-position:center}
+.shopItem button{border:0;border-radius:9px;padding:7px;font:900 12px system-ui;background:linear-gradient(#ffe25e,#ffbb0a);color:#231800}
+.shopItem button:disabled{background:#ffffff1a;color:#ffffffa0}
+#shopHead,#passHead{margin:0 2px 10px;font:800 13px system-ui;color:#fff}
+#shopHead small,#passHead small{display:block;font:700 11px system-ui;color:#ffffff90;margin-top:3px}
+.swatches button.locked{opacity:.45}
+
 /* in-run HUD */
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;font-weight:800;pointer-events:none;color:#fff;text-shadow:0 1px 5px #000a}
 .pill{background:#06102070;border:1px solid #ffffff22;border-radius:14px;padding:6px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -128,6 +153,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   <nav id="tabs">
    <button data-tab="play" aria-pressed="true">Play</button>
    <button data-tab="locker" aria-pressed="false">Locker</button>
+   <button data-tab="shop" aria-pressed="false">Shop</button>
+   <button data-tab="pass" aria-pressed="false">Pass</button>
+   <button data-tab="challenges" aria-pressed="false">Challenges</button>
    <button data-tab="settings" aria-pressed="false">Settings</button>
   </nav>
  </header>
@@ -136,8 +164,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
  <div id="dragHint">Drag to turn your skier</div>
  <section id="panel">
   <div data-pane="play">
-   <h2>Today</h2><div id="daily"></div>
-   <h2>Ride</h2><div class="seg" id="sportSeg"></div>
+   <div id="daily"></div>
    <h2>Game mode</h2><div class="cards" id="modeCards"></div>
    <h2>Mountain</h2><div class="cards" id="mapCards"></div>
    <div id="friendWrap" hidden><h2>Friend race</h2><p id="netStatus" class="help"></p>
@@ -147,13 +174,17 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
    <div id="diffWrap"><h2>Rival skill</h2><div class="seg" id="levelSeg"></div></div>
    <h2>Controls</h2>
    <p class="help"><b>Snow:</b> ◀ ▶ carve · ▲ tuck · ▼ stop · hold JUMP and let go at the lip<br><b>Butters:</b> hold GRAB for a nose butter, GRAB + ▼ for a tail butter, ◀ ▶ to spin it<br><b>Air:</b> ◀ ▶ spin · ▲ front flip · ▼ backflip · GRAB, plus ▲ ▼ ◀ ▶ as you grab for different grabs<br><b>Switch:</b> land a 180 or a half-turn butter to ride backwards<br><b>Keys:</b> arrows or WASD, Space to jump, G to grab, P to pause<br><b>Rails and boxes:</b> ride up the ramp onto them, ◀ ▶ to slide sideways</p>
-   <button id="howTo">How to play</button>
+   <button id="howTo">Tutorial</button>
   </div>
   <div data-pane="locker" hidden>
+   <div class="seg" id="sportSeg" style="margin-bottom:10px"></div>
    <div id="lockerHead"><span id="slotName">Jacket</span><button id="randomize">Randomize</button></div>
    <div class="chips" id="slotChips"></div>
    <div class="swatches" id="swatches"></div>
   </div>
+  <div data-pane="shop" hidden><div id="shopHead"></div><div id="shopGrid"></div></div>
+  <div data-pane="pass" hidden><div id="passHead"></div><div id="passList"></div></div>
+  <div data-pane="challenges" hidden><div id="chList"></div></div>
   <div data-pane="settings" hidden><div id="setRows"></div></div>
  </section>
  <footer id="playbar">
@@ -240,10 +271,11 @@ const LEVELS={
 };
 const RUN_T=45;
 const MODES={Solo:{n:'Score Run',d:'45 seconds to chain the best tricks'},Daily:{n:'Daily Run',d:'Same mountain for everyone today'},Ghost:{n:'Ghost Race',d:'Race a replay of your best run'},Friend:{n:'Friend Race',d:'Race a friend online with a code'},'1v1':{n:'1v1 Duel',d:'Beat a computer rival in 45 seconds'},Free:{n:'Freeride',d:'No clock. Cruise and practice'}};
-const PAL=['#e5484d','#ff7a2f','#ffd23f','#7ad13f','#21b47a','#17b3c4','#3e8ef7','#2445a8','#7a5cff','#d14fc7','#f4f4f2','#c9d1da','#8a94a0','#4a525e','#2a2f38','#111318','#6b4a2f','#c8a27a'];
-const LENSES=[{n:'Gold',c:0xffae1a},{n:'Ice blue',c:0x4fc3ff},{n:'Rose',c:0xff5c8a},{n:'Emerald',c:0x2fd27a},{n:'Chrome',c:0xdfe4ec},{n:'Smoke',c:0x30353d}];
+const PAL=['#e5484d','#ff7a2f','#ffd23f','#7ad13f','#21b47a','#17b3c4','#3e8ef7','#2445a8','#7a5cff','#d14fc7','#f4f4f2','#c9d1da','#8a94a0','#4a525e','#2a2f38','#111318','#6b4a2f','#c8a27a','#8b1a1a','#0b1a3a','#b39ddb','#4b5a2a','#b8ff2e','#ff2e88','#9fe3ff','#d4a017'];
+const LENSES=[{n:'Gold',c:0xffae1a},{n:'Ice blue',c:0x4fc3ff},{n:'Rose',c:0xff5c8a},{n:'Emerald',c:0x2fd27a},{n:'Chrome',c:0xdfe4ec},{n:'Smoke',c:0x30353d},{n:'Purple haze',c:0x9b5cff},{n:'Fire',c:0xff4a1a},{n:'Gold mirror',c:0xffc928}];
 const SKINS=['#f5d7bd','#e8b48f','#c98d64','#9a6644','#68412a'];
-const DESIGNS=['Classic','Stripes','Chevron','Fade','Camo','Topo'];
+const DESIGNS=['Classic','Stripes','Topo','Chevron','Fade','Camo','Flames','Checker','Hearts','Waves','Lightning','Pixel','Galaxy','Aurora','Gold Leaf'];
+const FINISHES=['Gloss','Matte','Satin','Pearl','Chrome'];
 const SLOTS_BODY=[
  {k:'jacket',n:'Jacket',t:'color',f:'chest'},{k:'pants',n:'Pants',t:'color',f:'legs'},{k:'helmet',n:'Helmet',t:'color',f:'head'},
  {k:'hfinish',n:'Helmet finish',t:'finish',f:'head'},{k:'lens',n:'Goggles',t:'lens',f:'head'},{k:'gaiter',n:'Neck gaiter',t:'color',f:'head'},{k:'skin',n:'Skin tone',t:'skin',f:'head'}];
@@ -274,30 +306,79 @@ let look=load('powderLook',LOOK0);
 let settings=load('powderSettings',{gfx:'Medium',cam:'Normal',units:'km/h',touch:'Auto',snow:'On',shake:'On',music:'On',sound:'On'});
 let M=MAPS[pick.map];
 
-// ---------- progress: XP and levels, unlockable gear, daily challenges ----------
-let pro=load('powderProfile',{xp:0,tut:false,streak:0,last:'',day:'',done:[],dg:''});
+// ---------- progress: XP and levels, a season pass with a reward at every level, coins, an item shop and challenges ----------
+let pro=load('powderProfile',{xp:0,tut:false,streak:0,last:'',dg:'',coins:0,own:[],claimed:1,st:null,cd:[],cw:[],ca:[]});
 const saveP=()=>save('powderProfile',pro);
-const xpFor=n=>400*(n-1)*n,lvlOf=xp=>{let n=1;while(n<50&&xp>=xpFor(n+1))n++;return n};
-// gear that unlocks as you level up; anything you already wear stays yours
-const LOCKS={color:{'#ff7a2f':2,'#7ad13f':2,'#17b3c4':3,'#c9d1da':3,'#2445a8':4,'#8a94a0':4,'#7a5cff':5,'#d14fc7':6,'#6b4a2f':7,'#c8a27a':8},
- lens:{2:2,5:3,3:4,4:6},design:{Fade:2,Chevron:3,Camo:5},finish:{Matte:2},map:{summit:3}};
-const lockLv=(kind,v)=>{const l=(LOCKS[kind]||{})[v]||0;return l>lvlOf(pro.xp)?l:0};
-const unlockNames=(from,to)=>{const out=[];for(const k in LOCKS)for(const v in LOCKS[k]){const l=LOCKS[k][v];if(l>from&&l<=to)out.push(k==='map'?MAPS[v].name:k==='lens'?LENSES[v].n+' goggles':k==='design'?v+' graphic':k==='finish'?v+' helmet':'a new color')}return[...new Set(out)]};
+['own','cd','cw','ca'].forEach(k=>{if(!Array.isArray(pro[k]))pro[k]=[]});if(!(pro.coins>=0))pro.coins=0;if(!(pro.claimed>=1))pro.claimed=1;
+const xpFor=n=>400*(n-1)*n,lvlOf=xp=>{let n=1;while(n<60&&xp>=xpFor(n+1))n++;return n};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
 const dayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const daySeed=()=>(+dayStr().replace(/-/g,'')*2654435761)>>>0;
-const TASKS=[
- {id:'flip',t:'Land a backflip or front flip',f:e=>e.flips>0},
- {id:'s720',t:'Land a 720 or bigger',f:e=>e.spin>=720},
- {id:'grab',t:'Hold a grab for a full second',f:e=>e.grabT>=1},
- {id:'butter',t:'Butter for 2 seconds',f:e=>e.butterT>=2},
- {id:'rail',t:'Slide a rail or box for 2 seconds',f:e=>e.railT>=2},
- {id:'combo',t:'Build a x4 combo',f:e=>e.combo>=4},
- {id:'switch',t:'Land a switch trick',f:e=>e.sw},
- {id:'cork',t:'Land a cork',f:e=>e.flips>0&&e.spin>0},
- {id:'s5k',t:'Score 3,000 in one run',end:sc=>sc>=3000},
- {id:'s9k',t:'Score 5,000 in one run',end:sc=>sc>=5000}];
-const TASK_XP=250;
-function today(){const d=dayStr();if(pro.day!==d){pro.day=d;pro.done=[];saveP()}const r=mkRng(daySeed()),pool=TASKS.slice(),out=[];while(out.length<3)out.push(pool.splice(r()*pool.length|0,1)[0]);return out}
+const weekStr=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+// every item: kind (color, lens, design, finish), value, name, and how you get it: free, a pass level, or coins in the shop
+const ITEMS=[];
+const item=(k,v,n,how)=>ITEMS.push(Object.assign({k,v,n},how));
+['#e5484d','#ffd23f','#21b47a','#3e8ef7','#f4f4f2','#4a525e','#2a2f38','#111318'].forEach(c=>item('color',c,'',{free:1}));
+[[0,'Gold'],[1,'Ice blue']].forEach(([i])=>item('lens',i,'',{free:1}));
+['Classic','Stripes','Topo'].forEach(d=>item('design',d,'',{free:1}));item('finish','Gloss','',{free:1});
+// season pass: one reward per level, getting bigger the higher you climb (coins in between)
+const PASS=[null,null,
+ {coins:150},{map:'summit',n:'Summit Face mountain'},{lens:2},{coins:250},{design:'Fade'},{color:'#7ad13f'},{finish:'Matte'},{coins:400},
+ {design:'Flames'},{color:'#17b3c4'},{lens:6},{coins:550},{design:'Checker'},{color:'#b8ff2e'},{finish:'Satin'},{coins:750},{design:'Lightning'},
+ {color:'#ff2e88'},{lens:7},{coins:1000},{design:'Galaxy'},{color:'#9fe3ff'},{finish:'Chrome'},{coins:1300},{design:'Aurora'},{color:'#d4a017'},{lens:8},{coins:1700},{design:'Gold Leaf'}];
+const PASS_MAX=PASS.length-1;
+// shop: coin prices (earned in game only)
+const SHOP=[['color','#ff7a2f',150],['color','#c9d1da',150],['color','#8a94a0',150],['color','#6b4a2f',150],['color','#c8a27a',150],['color','#2445a8',200],['color','#7a5cff',200],['color','#d14fc7',250],
+ ['color','#8b1a1a',300],['color','#0b1a3a',300],['color','#b39ddb',300],['color','#4b5a2a',250],['design','Camo',400],['design','Chevron',400],['design','Hearts',500],['design','Pixel',600],['design','Waves',500],
+ ['lens',3,300],['lens',4,350],['lens',5,250],['finish','Pearl',600]];
+SHOP.forEach(([k,v,p])=>item(k,v,'',{price:p}));
+PASS.forEach((r,lv)=>{if(!r)return;for(const k of['color','lens','design','finish'])if(r[k]!==undefined)item(k,r[k],'',{lvl:lv})});
+const COLOR_NAMES={'#e5484d':'Red','#ff7a2f':'Orange','#ffd23f':'Yellow','#7ad13f':'Lime','#21b47a':'Green','#17b3c4':'Teal','#3e8ef7':'Blue','#2445a8':'Navy','#7a5cff':'Violet','#d14fc7':'Magenta','#f4f4f2':'White','#c9d1da':'Silver','#8a94a0':'Slate','#4a525e':'Graphite','#2a2f38':'Charcoal','#111318':'Black','#6b4a2f':'Brown','#c8a27a':'Tan',
+ '#b8ff2e':'Neon Lime','#ff2e88':'Hot Pink','#9fe3ff':'Glacier','#d4a017':'Gold','#8b1a1a':'Crimson','#0b1a3a':'Midnight','#b39ddb':'Lavender','#4b5a2a':'Olive'};
+const itemName=it=>it.k==='color'?(COLOR_NAMES[it.v]||'Color')+' color':it.k==='lens'?(LENSES[it.v]?LENSES[it.v].n:'')+' goggles':it.k==='design'?it.v+' graphic':it.v+' helmet finish';
+ITEMS.forEach(it=>it.n=itemName(it));
+const findItem=(k,v)=>ITEMS.find(it=>it.k===k&&it.v===v);
+const owns=(k,v)=>{const it=findItem(k,v);if(!it)return true;if(it.free)return true;if(it.lvl&&lvlOf(pro.xp)>=it.lvl)return true;return pro.own.includes(k+':'+v)};
+const lockText=(k,v)=>{const it=findItem(k,v);return!it||owns(k,v)?'':it.lvl?'Lv '+it.lvl:it.price+' coins'};
+const lockLv=(kind,v)=>kind==='map'?(v==='summit'&&lvlOf(pro.xp)<3?3:0):0;
+const rewardName=r=>!r?'':r.coins?fmt(r.coins)+' coins':r.map?r.n:itemName({k:Object.keys(r)[0],v:r[Object.keys(r)[0]]});
+// pass rewards are given as soon as you reach the level
+function claimPass(){const L=Math.min(lvlOf(pro.xp),PASS_MAX),got=[];while(pro.claimed<L){pro.claimed++;const r=PASS[pro.claimed];if(!r)continue;if(r.coins)pro.coins+=r.coins;got.push(rewardName(r))}return got}
+
+// ---------- challenges: daily (3), weekly (4) and all-time (tiers that never reset) ----------
+// stats are counted per day, per week and for all time; a 'max' stat keeps the best single value instead of a total
+const MAXSTATS={combo:1,best:1};
+function stats(){const d=dayStr(),w=weekStr();if(!pro.st||typeof pro.st!=='object')pro.st={};const s=pro.st;
+ if(!s.d||s.d.k!==d){s.d={k:d,c:{}};pro.cd=[]}if(!s.w||s.w.k!==w){s.w={k:w,c:{}};pro.cw=[]}if(!s.l)s.l={c:{}};return s}
+function stat(name,v){if(!v)return;const s=stats();for(const b of[s.d,s.w,s.l]){const c=b.c;c[name]=MAXSTATS[name]?Math.max(c[name]||0,v):(c[name]||0)+v}}
+const DAILY=[
+ {id:'d_flip',t:'Land 3 flips',s:'flips',g:3},{id:'d_spin',t:'Land 5 spins of 360 or more',s:'spins',g:5},{id:'d_grab',t:'Hold 4 grabs for a full second',s:'grabs',g:4},
+ {id:'d_butter',t:'Butter for 6 seconds in total',s:'butterT',g:6},{id:'d_rail',t:'Slide rails or boxes for 4 seconds in total',s:'railT',g:4},{id:'d_combo',t:'Build a x4 combo',s:'combo',g:4},
+ {id:'d_score',t:'Score 3,000 in one run',s:'best',g:3000},{id:'d_runs',t:'Finish 3 timed runs',s:'runs',g:3},{id:'d_switch',t:'Land 3 switch tricks',s:'sw',g:3},{id:'d_cork',t:'Land a cork',s:'cork',g:1},{id:'d_720',t:'Land a 720 or bigger',s:'s720',g:1}];
+const WEEKLY=[
+ {id:'w_flip',t:'Land 25 flips',s:'flips',g:25},{id:'w_total',t:'Score 20,000 in total',s:'score',g:20000},{id:'w_runs',t:'Finish 12 timed runs',s:'runs',g:12},{id:'w_rail',t:'Slide rails or boxes for 30 seconds in total',s:'railT',g:30},
+ {id:'w_cork',t:'Land 8 corks',s:'cork',g:8},{id:'w_combo',t:'Build a x5 combo',s:'combo',g:5},{id:'w_best',t:'Score 6,000 in one run',s:'best',g:6000},{id:'w_grab',t:'Hold 40 grabs for a full second',s:'grabs',g:40},
+ {id:'w_wins',t:'Win 3 races against a friend or the rival',s:'wins',g:3},{id:'w_720',t:'Land 10 tricks of 720 or more',s:'s720',g:10}];
+const ALLTIME=[];
+[['flips','Land {g} flips',[10,50,200,1000]],['runs','Finish {g} timed runs',[5,25,100,500]],['score','Score {g} points in total',[10000,100000,500000,2000000]],['railT','Slide rails or boxes for {g} seconds',[30,300,1500]],
+ ['best','Score {g} in one run',[3000,6000,10000]],['cork','Land {g} corks',[5,50,250]],['s720','Land {g} tricks of 720 or more',[5,50,250]],['wins','Win {g} races',[1,10,50]],['butterT','Butter for {g} seconds',[30,300,1500]]]
+ .forEach(([s,t,gs])=>gs.forEach((g,i)=>ALLTIME.push({id:'a_'+s+'_'+i,t:t.replace('{g}',fmt(g)),s,g,tier:i})));
+// players from before the shop keep what their level had already unlocked, and get the pass rewards for levels they've passed
+if(!pro.migr){pro.migr=1;const L=lvlOf(pro.xp),old={color:{'#ff7a2f':2,'#c9d1da':3,'#2445a8':4,'#8a94a0':4,'#7a5cff':5,'#d14fc7':6,'#6b4a2f':7,'#c8a27a':8},lens:{5:3,3:4,4:6},design:{Chevron:3,Camo:5}};
+ for(const k in old)for(const v in old[k])if(L>=old[k][v])pro.own.push(k+':'+(k==='lens'?+v:v));claimPass();saveP()}
+const RW={d:{xp:150,coins:40},w:{xp:500,coins:150}},rwAll=c=>({xp:200*(c.tier+1),coins:50*(c.tier+1)*(c.tier+1)});
+const dailyList=()=>{stats();const r=mkRng(daySeed()),p=DAILY.slice(),o=[];while(o.length<3)o.push(p.splice(r()*p.length|0,1)[0]);return o};
+const weeklyList=()=>{stats();const r=mkRng((+weekStr().replace(/-/g,'')*40503)>>>0),p=WEEKLY.slice(),o=[];while(o.length<4)o.push(p.splice(r()*p.length|0,1)[0]);return o};
+// all-time shows the next unfinished tier of each kind
+const alltimeList=()=>{const seen={},o=[];for(const c of ALLTIME){if(seen[c.s])continue;if(!pro.ca.includes(c.id)){seen[c.s]=1;o.push(c)}}return o};
+function prog(c,bucket){const s=stats();return(s[bucket].c[c.s]||0)}
+function checkChallenges(){const done=[];
+ for(const c of dailyList())if(!pro.cd.includes(c.id)&&prog(c,'d')>=c.g){pro.cd.push(c.id);done.push([c,RW.d])}
+ for(const c of weeklyList())if(!pro.cw.includes(c.id)&&prog(c,'w')>=c.g){pro.cw.push(c.id);done.push([c,RW.w])}
+ for(const c of ALLTIME)if(!pro.ca.includes(c.id)&&prog(c,'l')>=c.g){pro.ca.push(c.id);done.push([c,rwAll(c)])}
+ for(const[c,r]of done){pro.coins+=r.coins;gainXP(r.xp);SFX.chime();toast('Challenge complete: '+c.t+' · +'+r.xp+' XP · +'+r.coins+' coins',3)}
+ if(done.length)saveP();return done.length}
 const dailyMap=()=>{const k=Object.keys(MAPS);return k[mkRng(daySeed()+99)()*k.length|0]};
 const curMap=()=>pick.mode==='Daily'?dailyMap():pick.mode==='Friend'&&NET.map?NET.map:pick.map;
 
@@ -628,6 +709,15 @@ function skiTexture(design,base,accent,W){
  if(design==='Fade'){const q=g.createLinearGradient(0,0,0,512);q.addColorStop(0,base);q.addColorStop(.55,accent);q.addColorStop(1,'#0c0e12');g.fillStyle=q;g.fillRect(0,0,64,512)}
  if(design==='Camo'){const r=R(3,7);for(let i=0;i<60;i++){g.fillStyle=['rgba(0,0,0,.28)','rgba(255,255,255,.22)',accent][i%3];g.globalAlpha=i%3==2?.55:1;g.beginPath();g.ellipse(r()*64,r()*512,6+r()*14,10+r()*26,r()*3,0,7);g.fill()}}
  if(design==='Topo'){g.strokeStyle=ink;g.globalAlpha=.55;g.lineWidth=1.6;for(let k=0;k<14;k++){g.beginPath();for(let y=0;y<=512;y+=8){const x=32+Math.sin(y*.03+k)*10+(k-7)*4.5;y?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
+ if(design==='Flames'){for(let k=0;k<3;k++){g.fillStyle=['#ff3b00','#ff9a00','#ffe14a'][k];g.globalAlpha=.9;g.beginPath();g.moveTo(0,512);for(let y=512;y>=150+k*60;y-=16){const w=(1-(512-y)/(380-k*60))*22+6;g.lineTo(32+Math.sin(y*.09+k)*w,y)}g.lineTo(64,512);g.fill()}}
+ if(design==='Checker'){g.fillStyle=ink;g.globalAlpha=.85;for(let y=0;y<512;y+=16)for(let x=0;x<64;x+=16)if(((x+y)/16)%2<1)g.fillRect(x,y,16,16)}
+ if(design==='Hearts'){g.fillStyle=accent==='#ffffff'?'#ff2e88':accent;g.globalAlpha=.9;for(let y=30;y<500;y+=44)for(const x of[18,46]){const yy=y+(x>30?22:0);g.beginPath();g.moveTo(x,yy+8);g.bezierCurveTo(x-14,yy-4,x-6,yy-14,x,yy-5);g.bezierCurveTo(x+6,yy-14,x+14,yy-4,x,yy+8);g.fill()}}
+ if(design==='Waves'){g.strokeStyle=ink;g.globalAlpha=.7;g.lineWidth=4;for(let y=20;y<512;y+=26){g.beginPath();for(let x=0;x<=64;x+=4){const yy=y+Math.sin(x*.2)*5;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}}
+ if(design==='Lightning'){g.fillStyle='#ffe14a';g.globalAlpha=.95;g.beginPath();g.moveTo(40,20);g.lineTo(14,220);g.lineTo(34,220);g.lineTo(20,500);g.lineTo(52,250);g.lineTo(32,250);g.lineTo(50,20);g.fill()}
+ if(design==='Pixel'){const r=R(5,11),cols=['#ff2e88','#3e8ef7','#ffd23f','#21b47a',ink];for(let y=0;y<512;y+=8)for(let x=0;x<64;x+=8)if(r()<.35){g.fillStyle=cols[r()*5|0];g.globalAlpha=.85;g.fillRect(x,y,8,8)}}
+ if(design==='Galaxy'){const q=g.createLinearGradient(0,0,0,512);q.addColorStop(0,'#120a33');q.addColorStop(.5,'#3b1c7a');q.addColorStop(1,'#0a1a4a');g.fillStyle=q;g.fillRect(0,0,64,512);const r=R(9,4);g.fillStyle='#fff';for(let i=0;i<140;i++){g.globalAlpha=.4+r()*.6;g.fillRect(r()*64,r()*512,r()<.9?1:2,r()<.9?1:2)}g.globalAlpha=.35;g.fillStyle='#ff5ed1';g.beginPath();g.ellipse(32,260,26,120,.3,0,7);g.fill()}
+ if(design==='Aurora'){g.fillStyle='#071a2b';g.fillRect(0,0,64,512);for(const[c,o]of[['#2fffb0',0],['#3ec7ff',1.7],['#b06bff',3.1]]){const q=g.createLinearGradient(0,0,64,0);q.addColorStop(0,'transparent');q.addColorStop(.5,c);q.addColorStop(1,'transparent');g.fillStyle=q;g.globalAlpha=.55;g.beginPath();g.moveTo(0,0);for(let y=0;y<=512;y+=16)g.lineTo(32+Math.sin(y*.02+o)*20,y);g.lineTo(64,512);g.lineTo(64,0);g.fill()}}
+ if(design==='Gold Leaf'){const q=g.createLinearGradient(0,0,64,512);q.addColorStop(0,'#8a5a00');q.addColorStop(.3,'#ffd86b');q.addColorStop(.55,'#b07a10');q.addColorStop(.8,'#ffe9a8');q.addColorStop(1,'#7a4e00');g.fillStyle=q;g.fillRect(0,0,64,512);const r=R(2,8);g.fillStyle='#fff6d0';for(let i=0;i<40;i++){g.globalAlpha=.25+r()*.3;g.beginPath();g.ellipse(r()*64,r()*512,1+r()*4,1+r()*3,r()*3,0,7);g.fill()}}
  g.globalAlpha=1;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,3,512);g.fillRect(61,0,3,512);
  return c}
 function group(p,x,y,z){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -762,7 +852,8 @@ function setSport(o,sport){const bd=sport==='board';o.sport=sport;
 function applyLook(o,lk){const m=o.Mt;
  m.coat.color.copy(lin(lk.jacket));m.pant.color.copy(lin(lk.pants));m.helm.color.copy(lin(lk.helmet));m.gaiter.color.copy(lin(lk.gaiter));
  // helmet finish: gloss is a hard clear coat; matte keeps a faint sheen so it never reads as clay
- const matte=lk.hfinish==='Matte';m.helm.roughness=matte?.7:.3;m.helm.clearcoat=matte?.15:1;m.helm.clearcoatRoughness=matte?.6:.08;
+ const F={Gloss:[.3,0,1,.08],Matte:[.7,0,.15,.6],Satin:[.45,0,.5,.3],Pearl:[.22,.3,1,.05],Chrome:[.12,1,1,.05]}[lk.hfinish]||[.3,0,1,.08];
+ m.helm.roughness=F[0];m.helm.metalness=F[1];m.helm.clearcoat=F[2];m.helm.clearcoatRoughness=F[3];
  m.lens.color.copy(lin(LENSES[lk.lens]?LENSES[lk.lens].c:LENSES[0].c));m.skin.color.copy(lin(SKINS[lk.skin]||SKINS[1]));m.pole.color.copy(lin(lk.poles));
  if(m.ski.map)m.ski.map.dispose();const t=new T.CanvasTexture(skiTexture(lk.design,lk.skis,lk.design==='Fade'||lk.design==='Classic'||lk.design==='Chevron'?lk.jacket:'#ffffff'));t.encoding=T.sRGBEncoding;t.anisotropy=4;m.ski.map=t;m.ski.needsUpdate=true;
  if(m.board.map)m.board.map.dispose();const bt=new T.CanvasTexture(skiTexture(lk.bdesign||'Topo',lk.board||'#17b3c4',lk.bdesign==='Fade'||lk.bdesign==='Classic'||lk.bdesign==='Chevron'?lk.jacket:'#ffffff',128));bt.encoding=T.sRGBEncoding;bt.anisotropy=4;m.board.map=bt;m.board.needsUpdate=true}
@@ -1044,20 +1135,24 @@ const TUT=[
 const keyHint=t=>coarse?t:t.replace('JUMP','JUMP (Space)').replace('GRAB','GRAB (G)').replace('◀ ▶','◀ ▶ (arrow keys)');
 function tutShow(){if(!tut)return;$('tipN').textContent='HOW TO PLAY · '+(tut.i+1)+' OF '+TUT.length;$('tipT').textContent=keyHint(TUT[tut.i].t)}
 function tutStep(k){if(!tut||TUT[tut.i].k!==k)return;tut.i++;tut.t=0;
- if(tut.i>=TUT.length){tut=null;pro.tut=true;saveP();toast("You're ready! Chain tricks for big combos");return}
+ if(tut.i>=TUT.length){tutEnd(true);toast("You're ready! Your "+RUN_T+"-second run starts now",3);return}
  toast('Nice!');tutShow()}
-function tutEnd(){tut=null;pro.tut=true;saveP()}
+// practice points from the tutorial don't count: the score, combo and clock start fresh for the real run
+let tutJustEnded=false;
+function tutEnd(fromTrick){tut=null;pro.tut=true;saveP();if(state==='play'||state==='paused'){tutJustEnded=!!fromTrick;S.score=0;S.combo=0;time=RUN_T;rec=[];recNext=0;S.t=0}}
 let toastT=0;function toast(t,s){$('toast').textContent=t;$('toast').classList.add('on');toastT=s||2.2}
 
 // tricks report here for challenges and the guided run
 function trickEvent(e){
  if(state!=='play')return;
  if(e.spin>=180)tutStep('spin');if(e.grabT>0)tutStep('grab');if(e.flips>0)tutStep('flip');if(e.butterT>0)tutStep('butter');
- for(const t of today())if(t.f&&!pro.done.includes(t.id)&&t.f(e))finishTask(t);
+ if(tut||tutJustEnded){tutJustEnded=false;return}
+ if(e.flips>0)stat('flips',1);if(e.spin>=360)stat('spins',1);if(e.spin>=720)stat('s720',1);if(e.grabT>=1)stat('grabs',1);
+ if(e.butterT)stat('butterT',e.butterT);if(e.railT)stat('railT',e.railT);if(e.sw)stat('sw',1);if(e.flips>0&&e.spin>0)stat('cork',1);if(e.combo)stat('combo',e.combo);
+ checkChallenges();
 }
-function finishTask(t){SFX.chime();pro.done.push(t.id);gainXP(TASK_XP);saveP();toast('Challenge complete: '+t.t+' · +'+TASK_XP+' XP',3)}
 let levelUps=[];
-function gainXP(n){const a=lvlOf(pro.xp);pro.xp+=n;const b=lvlOf(pro.xp);if(b>a)levelUps.push(...unlockNames(a,b).map(u=>u),'Level '+b)}
+function gainXP(n){const a=lvlOf(pro.xp);pro.xp+=n;const b=lvlOf(pro.xp);if(b>a){const got=claimPass();levelUps.push('Level '+b,...got);toast('Level '+b+'!'+(got.length?' Unlocked: '+got.join(', '):''),3.5);SFX.chime()}}
 
 
 function trickName(spin,flips,flipDir,grab,gType){
@@ -1550,7 +1645,6 @@ function draw(dt){
 function btn(html,on,click,cls){const b=document.createElement('button');b.innerHTML=html;b.setAttribute('aria-pressed',on);b.onclick=click;if(cls)b.className=cls;return b}
 const savePick=()=>save('powderPick',pick);
 function buildPlay(){
- $('sportSeg').replaceChildren(...[['ski','Skis'],['board','Snowboard']].map(([k,n])=>btn(n,pick.sport===k,()=>{if(pick.sport===k)return;pick.sport=k;savePick();setSport(me,k);if(!NET.on())setSport(them,k);sayHi();buildPlay()})));
  $('modeCards').replaceChildren(...Object.keys(MODES).map(k=>btn(MODES[k].n+'<small>'+MODES[k].d+'</small>',pick.mode===k,()=>{pick.mode=k;savePick();loadBest();buildPlay()})));
  $('mapCards').replaceChildren(...Object.keys(MAPS).map(k=>{const m=MAPS[k],c=v=>'#'+new T.Color(v).getHexString();
   const lk=lockLv('map',k),b=btn('<div class="thumb" style="background:linear-gradient('+c(m.top)+','+c(m.hor)+' 70%,'+c(m.snow)+' 71%)"></div>'+m.name+'<small>'+(lk?'Unlocks at level '+lk:m.sub)+'</small>',pick.map===k,()=>{if(lk)return toast('Reach level '+lk+' to ride '+m.name);if(pick.map===k)return;pick.map=k;savePick();reset();buildPlay()});if(lk)b.classList.add('locked');return b}));
@@ -1560,22 +1654,52 @@ function buildPlay(){
  $('modeName').textContent=MODES[pick.mode].n+(pick.mode==='1v1'?' · '+pick.level:'');
  $('mapName').textContent=MAPS[pick.map].name;
  $('bestTag').textContent=pick.mode==='Free'?'No clock':(pick.mode==='Daily'?'Today ':'Best ')+best;
- const L=lvlOf(pro.xp),a=xpFor(L),b=xpFor(L+1);
- $('lvlTag').innerHTML='Level '+L+'<i><b style="width:'+Math.round((pro.xp-a)/(b-a)*100)+'%"></b></i>';
- const tasks=today();
- $('daily').innerHTML='<p>'+(pro.streak>1&&pro.last?pro.streak+' day streak · ':'')+'Daily Run today: '+MAPS[dailyMap()].name+'</p>'+tasks.map(t=>{const d=pro.done.includes(t.id);return'<div class="task'+(d?' done':'')+'"><b>'+(d?'✓':'')+'</b><span>'+t.t+'</span><em>+'+TASK_XP+' XP</em></div>'}).join('');
+ topTags();
+ const dl=dailyList(),left=dl.filter(c=>!pro.cd.includes(c.id)).length;
+ $('daily').innerHTML='<p>'+(pro.streak>1&&pro.last?pro.streak+' day streak · ':'')+'Daily Run today: '+MAPS[dailyMap()].name+' · '+(left?left+' daily challenge'+(left>1?'s':'')+' left':'Daily challenges done')+'</p>';
 }
+function topTags(){const L=lvlOf(pro.xp),a=xpFor(L),b=xpFor(L+1);
+ $('lvlTag').innerHTML='Level '+L+'<i><b style="width:'+Math.round(clamp((pro.xp-a)/(b-a),0,1)*100)+'%"></b></i><span class="coin"></span>'+fmt(pro.coins)}
+const untilText=(ms)=>{const h=Math.max(0,Math.ceil(ms/36e5));return h>=48?Math.ceil(h/24)+' days':h+' hours'};
+function buildChallenges(){
+ const now=new Date(),tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),wk=new Date(tomorrow);wk.setDate(wk.getDate()+((8-wk.getDay())%7));
+ const row=(c,bucket,doneList,r)=>{const v=Math.min(prog(c,bucket),c.g),d=doneList.includes(c.id);
+  return'<div class="ch'+(d?' done':'')+'"><div class="row"><span>'+(d?'✓ ':'')+c.t+'</span><em>+'+fmt(r.xp)+' XP<span class="coin"></span>'+fmt(r.coins)+'</em></div><div class="bar"><b style="width:'+Math.round(v/c.g*100)+'%"></b></div><small>'+fmt(Math.floor(v))+' / '+fmt(c.g)+'</small></div>'};
+ $('chList').innerHTML='<div class="sub"><h2>Daily</h2><small>New in '+untilText(tomorrow-now)+'</small></div>'+dailyList().map(c=>row(c,'d',pro.cd,RW.d)).join('')
+  +'<div class="sub"><h2>Weekly</h2><small>New in '+untilText(wk-now)+'</small></div>'+weeklyList().map(c=>row(c,'w',pro.cw,RW.w)).join('')
+  +'<div class="sub"><h2>All-time</h2><small>'+pro.ca.length+' of '+ALLTIME.length+' done</small></div>'+alltimeList().map(c=>row(c,'l',pro.ca,rwAll(c))).join('')}
+function swatchFor(it){if(it.k==='color')return'background:'+it.v;if(it.k==='lens')return'background:linear-gradient(135deg,#fff8,#'+new T.Color(LENSES[it.v].c).getHexString()+' 45%,#0006)';
+ if(it.k==='design')return'background-image:url('+designPreview(it.v)+')';return'background:'+finishSwatch(it.v)}
+function finishSwatch(v){const h=look.helmet;return v==='Matte'?h:v==='Satin'?'linear-gradient(135deg,#fff6,'+h+' 50%)':v==='Chrome'?'linear-gradient(135deg,#fff,#9aa4b0 30%,#3a414a 55%,#e8edf3 80%)':v==='Pearl'?'linear-gradient(135deg,#fff,#f3e9ff 40%,'+h+' 75%)':'linear-gradient(135deg,#fff,'+h+' 40%,#0008)'}
+function buildPass(){const L=lvlOf(pro.xp),a=xpFor(L),b=xpFor(L+1);
+ $('passHead').innerHTML='Season pass · Level '+L+(L<PASS_MAX?'<small>'+fmt(b-pro.xp)+' XP to level '+(L+1)+' · Earn XP from runs and challenges</small>':'<small>Every reward unlocked!</small>');
+ let html='';for(let lv=2;lv<=PASS_MAX;lv++){const r=PASS[lv],got=L>=lv,next=lv===L+1,k=r.coins?'':r.map?'':Object.keys(r)[0];
+  const sw=r.coins?'<span class="coin" style="margin:0"></span>':r.map?'<span class="sw" style="background:linear-gradient(#1c4a96,#dde8f6)"></span>':'<span class="sw" style="'+swatchFor({k,v:r[k]})+';background-size:cover"></span>';
+  html+='<div class="pass'+(got?' got':'')+(next?' next':'')+'"><b>Lv '+lv+'</b>'+sw+'<span>'+rewardName(r)+'</span><i>'+(got?'✓ Unlocked':next?'Next':'')+'</i></div>'}
+ $('passList').innerHTML=html;const nx=$('passList').querySelector&&$('passList').querySelector('.next');if(nx&&nx.scrollIntoView)setTimeout(()=>nx.scrollIntoView({block:'center'}),0)}
+// today's shop: six items that change every day, bought with coins you earn in game
+function shopToday(){const r=mkRng(daySeed()+7),pool=ITEMS.filter(it=>it.price),o=[];while(o.length<6&&pool.length)o.push(pool.splice(r()*pool.length|0,1)[0]);return o}
+function buildShop(){
+ const now=new Date(),tm=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+ $('shopHead').innerHTML='Item shop<span class="coin"></span>'+fmt(pro.coins)+'<small>New items in '+untilText(tm-now)+'. Earn coins from runs, challenges and the season pass.</small>';
+ $('shopGrid').replaceChildren(...shopToday().map(it=>{const d=document.createElement('div');d.className='shopItem';const have=owns(it.k,it.v);
+  d.innerHTML='<div class="pv" style="'+swatchFor(it)+'"></div><div>'+it.n+'</div>';
+  const b=document.createElement('button');b.innerHTML=have?'Owned':'Buy<span class="coin"></span>'+fmt(it.price);b.disabled=have;
+  b.onclick=()=>{if(owns(it.k,it.v))return;if(pro.coins<it.price)return toast('You need '+fmt(it.price-pro.coins)+' more coins');pro.coins-=it.price;pro.own.push(it.k+':'+it.v);saveP();SFX.chime();toast('Bought '+it.n+'! It\'s in your Locker now.',3);buildShop();topTags()};
+  d.append(b);return d}))}
 function designPreview(d){const src=skiTexture(d,pick.sport==='board'?look.board:look.skis,d==='Fade'||d==='Classic'||d==='Chevron'?look.jacket:'#ffffff'),c=canvas(160,30),g=c.getContext('2d');
  g.translate(160,0);g.rotate(Math.PI/2);g.drawImage(src,0,0,64,512,0,0,30,160);return c.toDataURL()}
 function buildLocker(){
  const L=slots();if(slot>=L.length)slot=0;const s=L[slot];$('slotName').textContent=s.n;
  $('slotChips').replaceChildren(...L.map((q,i)=>btn(q.n,i===slot,()=>{slot=i;buildLocker()})));
+ $('sportSeg').replaceChildren(...[['ski','Skis'],['board','Snowboard']].map(([k,n])=>btn(n,pick.sport===k,()=>{if(pick.sport===k)return;pick.sport=k;savePick();setSport(me,k);if(!NET.on())setSport(them,k);sayHi();buildLocker()})));
  const kind={color:'color',lens:'lens',design:'design',finish:'finish'}[s.t];
- const set=v=>{const lk=kind&&look[s.k]!==v?lockLv(kind,v):0;if(lk)return toast('Unlocks at level '+lk);look[s.k]=v;save('powderLook',look);applyLook(me,look);sayHi();buildLocker()};
- const mark=(b,v)=>{const lk=kind&&look[s.k]!==v?lockLv(kind,v):0;if(lk){b.classList.add('locked');b.dataset.lv='Lv '+lk;b.title='Unlocks at level '+lk}return b};
+ // gear you don't own yet shows how to get it: a pass level or a price in the shop; what you already wear stays yours
+ const set=v=>{if(kind&&look[s.k]!==v&&!owns(kind,v)){const it=findItem(kind,v);return toast(it.lvl?'Unlocks at season pass level '+it.lvl:'Buy it in the Shop for '+fmt(it.price)+' coins (when it\'s in today\'s shop)',3)}look[s.k]=v;save('powderLook',look);applyLook(me,look);sayHi();buildLocker()};
+ const mark=(b,v)=>{const lt=kind&&look[s.k]!==v?lockText(kind,v):'';if(lt){b.classList.add('locked');b.dataset.lv=lt.replace(' coins','');b.title=lt}return b};
  const w=$('swatches');w.className='swatches'+(s.t==='design'||s.t==='lens'||s.t==='finish'?' wide':'');
  if(s.t==='color')w.replaceChildren(...PAL.map(c=>{const b=btn('',look[s.k]===c,()=>set(c));b.style.background=c;b.setAttribute('aria-label',c);return mark(b,c)}));
- if(s.t==='finish')w.replaceChildren(...['Gloss','Matte'].map(v=>btn('<div class="lens" style="background:'+(v==='Gloss'?'linear-gradient(135deg,#fff,'+look.helmet+' 40%,#0008)':look.helmet)+'"></div>'+v,(look.hfinish||'Gloss')===v,()=>set(v))).map((b,i)=>mark(b,['Gloss','Matte'][i])));
+ if(s.t==='finish')w.replaceChildren(...FINISHES.map(v=>btn('<div class="lens" style="background:'+finishSwatch(v)+'"></div>'+v,(look.hfinish||'Gloss')===v,()=>set(v))).map((b,i)=>mark(b,FINISHES[i])));
  if(s.t==='skin')w.replaceChildren(...SKINS.map((c,i)=>{const b=btn('',look.skin===i,()=>set(i));b.style.background=c;b.setAttribute('aria-label','Skin tone '+(i+1));return b}));
  if(s.t==='lens')w.replaceChildren(...LENSES.map((l,i)=>btn('<div class="lens" style="background:linear-gradient(135deg,#fff8,#'+new T.Color(l.c).getHexString()+' 45%,#0006)"></div>'+l.n,look.lens===i,()=>set(i))).map((b,i)=>mark(b,i)));
  if(s.t==='design')w.replaceChildren(...DESIGNS.map(d=>btn('<img alt="" src="'+designPreview(d)+'">'+d,look[s.k]===d,()=>set(d))).map((b,i)=>mark(b,DESIGNS[i])));
@@ -1602,7 +1726,7 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 function pads(){const show=state==='play'&&(settings.touch==='On'||(settings.touch==='Auto'&&coarse));$('dpad').hidden=$('acts').hidden=!show}
 function showTab(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);
- if(t==='play')buildPlay();if(t==='locker')buildLocker();if(t==='settings')buildSettings()}
+ topTags();if(t==='play')buildPlay();if(t==='locker')buildLocker();if(t==='settings')buildSettings();if(t==='shop')buildShop();if(t==='pass')buildPass();if(t==='challenges')buildChallenges()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $('randomize').onclick=()=>{look=randomLook();save('powderLook',look);applyLook(me,look);sayHi();buildLocker()};
 
@@ -1620,13 +1744,15 @@ function end(){
  state='over';const record=pick.mode!=='Free'&&S.score>best;
  if(record){best=S.score;try{localStorage.setItem(bestKey(),best)}catch(e){}if(pick.mode!=='1v1'&&pick.mode!=='Friend')saveGhost()}
  if(pick.mode==='Friend')NET.send({t:'end',score:S.score});
- today();levelUps=[];const lv0=lvlOf(pro.xp);
- for(const t of today())if(t.end&&!pro.done.includes(t.id)&&t.end(S.score))finishTask(t);
+ levelUps=[];const lv0=lvlOf(pro.xp),c0=pro.coins;
+ if(pick.mode!=='Free'){stat('runs',1);stat('score',S.score);stat('best',S.score)}
+ if((pick.mode==='1v1'&&S.score>B.score)||(pick.mode==='Friend'&&NET.rfinal!=null&&S.score>NET.rfinal))stat('wins',1);
+ checkChallenges();
  const d=dayStr();let bonus=0;
  if(pro.last!==d){const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');pro.streak=pro.last===ys?pro.streak+1:1;pro.last=d;bonus=100+Math.min(pro.streak-1,6)*25}
- const runXP=Math.round(S.score/10)+bonus;gainXP(runXP);saveP();
+ const runXP=Math.round(S.score/10)+bonus;pro.coins+=Math.round(S.score/(pick.mode==='Free'?80:40));gainXP(runXP);saveP();
  const lv=lvlOf(pro.xp);
- $('xpl').textContent='+'+runXP+' XP'+(bonus?' (incl. '+bonus+' daily bonus, '+pro.streak+' day streak)':'')+(lv>lv0?' · Level '+lv+'!'+(unlockNames(lv0,lv).length?' Unlocked: '+unlockNames(lv0,lv).join(', '):''):'');
+ $('xpl').textContent='+'+fmt(runXP)+' XP · +'+fmt(pro.coins-c0)+' coins'+(bonus?' (daily bonus included, '+pro.streak+' day streak)':'')+(lv>lv0?' · Level '+lv+'!'+(levelUps.length>1?' Unlocked: '+levelUps.filter(x=>!x.startsWith('Level ')).join(', '):''):'');
  if(pick.mode==='1v1')show(S.score>B.score?'You win!':S.score<B.score?'Rival wins':'Tie!','You '+S.score+' · Rival '+B.score,'Rematch');
  else if(pick.mode==='Friend'){show('Run complete','',NET.host?'Race again':'Waiting for rematch');friendResult()}
  else if(ghost)show(S.score>ghost.score?'You beat your ghost!':'Your ghost wins','You '+S.score+' · Ghost '+ghost.score,'Race again');
